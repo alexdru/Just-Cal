@@ -29,6 +29,21 @@ class ModelFilesTest {
         assertTrue(folder.listFiles()!!.isEmpty())
     }
 
+    @Test fun cachedMetadataRequiresAnExplicitRuntimeVersion() = runTest {
+        val files = ModelFiles(temporary.newFolder())
+        val model = files.import("Gemma.litertlm", 1, ByteArrayInputStream(byteArrayOf(1))) {}
+        val metadata = File(files.path(model).parentFile, "validation.json")
+        val validation = ModelValidation("a".repeat(64), ModelCapabilities(
+            true, 4096, true, null, listOf("CPU", "GPU"), listOf("CPU"),
+        ))
+        metadata.writeText(kotlinx.serialization.json.Json.encodeToString(validation))
+        assertNull(files.validation(model))
+        files.saveValidation(model, validation)
+        assertTrue(metadata.readText().contains("\"runtime\":\"$AI_RUNTIME_VERSION\""))
+        assertEquals(validation, files.validation(model))
+        assertTrue(files.path(model).isFile)
+    }
+
     @Test fun invalidEmptyAndTruncatedImportsLeaveNoPrivateFiles() = runTest {
         listOf("wrong.bin" to byteArrayOf(1), "empty.litertlm" to byteArrayOf(),
             "short.litertlm" to byteArrayOf(1)).forEach { (name, bytes) ->

@@ -9,13 +9,15 @@ FoodRecognitionRouter, editable confirmation and explicit Save.
 | Component | Installation | Supported use |
 | --- | --- | --- |
 | PP-OCRv5 detector/eslav recognizer | Bundled, 12.13 MiB | Always the offline package OCR baseline |
-| Gemma 4 E2B | Explicit download/SAF import, 2,588,147,712 bytes | Admitted meal name-only and missing package P/F/C; separate Playground experiments |
+| Gemma 4 E2B | Explicit download/SAF import, 2,588,147,712 bytes | Playground image inference; production tasks require runtime-specific evidence |
 | PaddleOCR-VL-1.6 | Explicit download/SAF import, 1,390,305,472 bytes | Experimental label transcription in Playground; no production admission |
 
 PP-OCRv5 and PaddleOCR-VL are different models/runtimes. Removing downloaded weights
 never removes bundled OCR. Exact revisions, hashes, budgets, licenses and admissions
-live in [ai_models.json](../app/src/main/assets/ai_models.json); current runtime is
-LiteRT-LM 0.18.1. Do not infer compatibility from a filename or a prior runtime run.
+live in [ai_models.json](../app/src/main/assets/ai_models.json). The runtime version
+is generated from [libs.versions.toml](../gradle/libs.versions.toml). Historical package
+and meal evidence stays tied to its tested runtime. The Models screen exposes a
+production choice only when the current artifact, runtime and task match admission.
 
 ## Installation and task selection
 
@@ -53,8 +55,8 @@ under the process-wide runtime lease.
 
 ## Package and meal behavior
 
-To enable package assistance: Settings → AI Models → Scan package → Gemma 4 E2B.
-Photo Review has a per-photo switch; turning it off bypasses optional model lookup,
+When the installed artifact and current runtime have a package admission, choose Settings → AI Models → Scan package → Gemma 4 E2B.
+When an admitted package model is selected, Photo Review has a per-photo switch; turning it off bypasses optional model lookup,
 loading and inference while preserving the selected default. The choice survives
 recreation and a trip to Models, but resets for a new scan. Use photo stays pinned;
 the processing label names the model only when its native stage actually starts.
@@ -68,9 +70,11 @@ Raw output remains untrusted review evidence and Save remains explicit.
 Optional package model inference runs in the private :package_ai process; OCR and the
 editor stay in the main process. Native worker death falls back to the checkpointed OCR.
 The parent lease also blocks model deletion and other engines until worker cleanup/death.
-Cancellation first joins normally, then terminates only a stuck worker after 15 seconds;
-the complete request has a 120-second deadline. Meal/Playground are still in-process.
-Model files, selected tasks, prompts, crop profile and quality admission are unchanged.
+Cancellation first joins normally. After 15 seconds the unresponsive worker is unbound
+and its process exits. The client confirms Binder death before releasing the lease or
+image, using a failed Binder ping if the death callback is missed. The complete request
+has a 120-second deadline. Meal and Playground use the main process. The worker applies
+the same artifact and task admission as the router.
 A OnePlus 12/Android 16 export reported four native exits (reason 5), without a native
 stack or AI stage; it does not establish the failing native operation. The new package
 worker passed a real Gemma structured-image smoke on OnePlus 7T/API 30 (9,593 ms init,
@@ -79,7 +83,7 @@ SIGABRT fixture verified native exit 5, parent survival, OCR retention and retry
 This contains the crash; the underlying OnePlus 12 runtime defect still needs a fresh
 report with the optional native trace, and a device retest. No new quality admission.
 
-The [27-photo package gate](ai-verification/2026-10-28/README.md) records 82/127 correct
+The historical [27-photo package gate](ai-verification/2026-10-28/README.md) records 82/127 correct
 OCR prefills and 94/127 with Gemma: 12 recovered macros on 6 independent photos,
 zero wrong accepted values or OCR losses. **33 fields remain empty.** The full
 Gemma seven-field JSON has 14 wrong numbers and is not admitted. Paddle crop-v2
@@ -115,13 +119,31 @@ option. See [OCR_DIAGNOSTICS.md](OCR_DIAGNOSTICS.md). No diary-save action exist
 
 ## Runtime evidence and limits
 
-ModelInfo is inspected/closed off-main before Engine creation. Auto intersects actual
-TEXT/VISION capabilities: the pinned Gemma runs CPU/CPU; pinned Paddle ran GPU/GPU.
-No CPU/GPU picker, forced unsupported pair or unmeasured fastest-backend selection.
-Unknown artifacts use a fresh Engine for independent runs. One process-wide lease
-covers production, Playground and model deletion; caches include hash/runtime/device/
-backend/profile. At most one allowed recoverable initialization fallback is attempted;
-OOM, malformed files and cancellation do not fallback.
+ModelInfo is inspected and closed off-main before Engine creation. Auto intersects actual
+TEXT and VISION capabilities with the device. The pinned Gemma artifact reported CPU-only
+vision with LiteRT-LM 0.18.1 and CPU/GPU vision with 0.20.0 on OnePlus 7T. Auto completed
+the comparison on CPU and GPU respectively. Installed files are re-inspected after a
+runtime change. Historical Paddle GPU evidence applies to the tested runtime. One
+process-wide lease covers recognition, Playground and model deletion. Caches include
+hash, runtime, device, backend and profile. At most one allowed recoverable initialization
+fallback is attempted. OOM, malformed files and cancellation do not trigger a fallback.
+
+On OnePlus 7T/API 30, 47 original package photographs ran through PP-OCRv5. A paired run
+used 12 photos with incomplete OCR macros, including three newly reviewed photos. The
+production macro merger recovered 13 missing values on each runtime, with zero wrong
+accepted values and no changes to existing OCR fields in this sample. The reviewed count
+was 22/53 for OCR and 35/53 for each assisted replay. On the three new photos each
+replay recovered one missing carbohydrate value. A subset replay leaves package admission
+unverified for the upgraded runtime. The 0.20.0 name-only meal run passed five of seven
+fixtures and completed cancellation and retry. The parser rejected the contradictory
+pizza response and malformed bus response. Both production tasks remain gated on
+0.20.0. Playground can run the verified artifact.
+
+The paired package run used per-photo engine reloads. Median initialization was 0.59 s
+on CPU and 4.94 s on GPU with runtime-specific caches. Median inference was 21.68 s and
+15.52 s respectively. These are Auto results with different selected backends. GPU
+post-inference samples were 376–408 MB native heap allocated and 2.58–2.65 million KiB
+process PSS. These snapshots exclude peak and GPU driver memory measurements.
 
 Native initialization/inference/close stay off-main. Cancellation/deadlines await
 terminal native completion before freeing conversation/engine/images. A stuck JNI

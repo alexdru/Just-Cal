@@ -38,7 +38,7 @@ class ModelPolicyTest {
             assertFalse(BackendSelector.mayFallback(it))
         }
         assertTrue(BackendSelector.runtimeSupported("0.18.1"))
-        assertFalse(BackendSelector.runtimeSupported("0.19.0"))
+        assertFalse(BackendSelector.runtimeSupported("1000.0.0"))
         assertFalse(BackendSelector.runtimeSupported("unrecognized"))
     }
 
@@ -65,7 +65,7 @@ class ModelPolicyTest {
     }
 
     @Test fun qualityAdmissionExpiresWhenArtifactRuntimeTaskOrModelProfileChanges() {
-        val admission = TaskQualityAdmission("b".repeat(64), "0.18.1", MealRecognition.PROFILE_VERSION, "recorded-image-gate")
+        val admission = TaskQualityAdmission("b".repeat(64), AI_RUNTIME_VERSION, MealRecognition.PROFILE_VERSION, "recorded-image-gate")
         val model = ModelDescriptor(id = "vision", name = "Vision", repository = "test/vision",
             revision = "a".repeat(40), filename = "vision.litertlm", bytes = 1, sha256 = "b".repeat(64),
             license = "Apache-2.0", licenseUrl = "https://example.test/license",
@@ -124,7 +124,7 @@ class ModelPolicyTest {
             validation.copy(sha256 = "c".repeat(64)),
             validation.copy(runtime = "0.17.1"),
             validation.copy(capabilities = capabilities.copy(vision = false)),
-            validation.copy(capabilities = capabilities.copy(minimumRuntime = "0.19.0")),
+            validation.copy(capabilities = capabilities.copy(minimumRuntime = "1000.0.0")),
             validation.copy(capabilities = capabilities.copy(visionBackends = listOf("GPU"))),
             validation.copy(capabilities = capabilities.copy(textBackends = emptyList())),
             validation.copy(capabilities = capabilities.copy(contextTokens = 0)),

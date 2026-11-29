@@ -38,6 +38,9 @@ fun nutritionText(value: BigDecimal, scale: Int): String {
 }
 
 @Composable
+fun nutritionText(hundredths: Long): String = nutritionText(BigDecimal.valueOf(hundredths, 2), 2)
+
+@Composable
 fun MacroSummary(nutrition: ConsumedNutrition, modifier: Modifier = Modifier, targets: AppSettings? = null) {
     FlowRow(
         modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -80,13 +83,14 @@ fun Modifier.calContent(maxWidth: Dp = CalLayout.diaryWidth): Modifier =
 
 @Composable
 fun CalTopBar(title: @Composable () -> Unit, onBack: (() -> Unit)? = null,
-    maxWidth: Dp = CalLayout.diaryWidth) {
+    maxWidth: Dp = CalLayout.diaryWidth, actions: @Composable RowScope.() -> Unit = {}) {
     Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).testTag("cal_top_bar"),
         contentAlignment = Alignment.TopCenter) {
         TopAppBar(
             modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth()
                 .padding(horizontal = if (onBack == null) CalSpacing.small else 0.dp),
             title = title,
+            actions = actions,
             navigationIcon = {
                 onBack?.let { IconButton(onClick = it) {
                     CalIcon(R.drawable.ic_back, stringResource(R.string.close))

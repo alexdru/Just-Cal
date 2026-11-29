@@ -9,7 +9,7 @@ import java.util.Locale
 internal fun formatNutrition(value: BigDecimal, scale: Int, locale: Locale): String =
     NumberFormat.getNumberInstance(locale).apply {
         isGroupingUsed = false
-        minimumFractionDigits = scale
+        minimumFractionDigits = 0
         maximumFractionDigits = scale
         roundingMode = RoundingMode.HALF_UP
     }.format(value)

@@ -80,6 +80,16 @@ class PhotoPickerFlowTest {
         }
     }
 
+    private suspend fun removeTestEntries(database: DiaryDatabase, name: String) {
+        val catalog = com.justcal.app.data.RoomFoodCatalogRepository(database)
+        val dao = database.foodCatalogDao()
+        database.diaryDao().getAll().filter { it.name == name }.forEach { entry ->
+            val revision = dao.entryLink(entry.portableId)?.revisionId?.let { dao.revision(it) }
+            if (revision?.name == name) catalog.forget(revision.productId)
+            database.diaryDao().delete(entry.id)
+        }
+    }
+
     @Test fun realModelsOpenEditableConfirmationAndSaveOnceToSelectedDay() {
         val photos = listOf(fixture(Color.WHITE, labelText = true), fixture(Color.WHITE, labelText = true))
         val date = java.time.LocalDate.now().withDayOfMonth(1)
@@ -126,9 +136,97 @@ class PhotoPickerFlowTest {
             org.junit.Assert.assertEquals(12000L, saved.single().eatenGramsHundredths)
             org.junit.Assert.assertEquals(EntrySource.PACKAGE_SCAN, saved.single().toDomain().source)
         } finally {
-            kotlinx.coroutines.runBlocking { entries().filter { it.name == uniqueName }.forEach { database.diaryDao().delete(it.id) } }
+            kotlinx.coroutines.runBlocking { removeTestEntries(database, uniqueName) }
             database.close()
             photos.forEach { compose.activity.contentResolver.delete(it, null, null) }
+        }
+    }
+
+    @Test fun sidewaysRussianPackageThroughPickerRotationComparisonAndRepeatSave() {
+        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("realRotatedPackage") == "true")
+        val activity = compose.activity
+        val context = activity.applicationContext
+        val resolver = context.contentResolver
+        val file = java.io.File(context.getExternalFilesDir(null), "package-batch-fixtures/1795956890411.jpg")
+        require(file.isFile) { "Sideways package fixture missing" }
+        val photos = mutableListOf<Uri>()
+        val database = androidx.room.Room.databaseBuilder(context, DiaryDatabase::class.java, "just-cal.db").build()
+        val uniqueName = "Сэндвич Нежный " + UUID.randomUUID()
+        fun entries() = kotlinx.coroutines.runBlocking { database.diaryDao().getAll().filter { it.name == uniqueName } }
+        fun field(id: Int) = compose.onNode(hasText(label(id)) and hasSetTextAction())
+        fun enter(id: Int, value: String) {
+            field(id).performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetText) {
+                check(it(androidx.compose.ui.text.AnnotatedString(value)))
+            }
+        }
+        val ready = hasText(label(R.string.use_photo)) and isEnabled()
+        try {
+            repeat(2) {
+                val uri = requireNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, "JustCal-sideways-${UUID.randomUUID()}.jpg")
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                    put(MediaStore.Images.Media.DATE_TAKEN, System.currentTimeMillis() + 20_000)
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }))
+                photos += uri
+                resolver.openOutputStream(uri)!!.use { output -> file.inputStream().use { it.copyTo(output) } }
+                resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+            }
+            repeat(2) { pass ->
+                compose.onNodeWithContentDescription(label(R.string.add_food)).performClick()
+                click(R.string.scan_package)
+                click(R.string.choose_photo)
+                selectPhoto(0)
+                compose.onNodeWithTag("rotate_photo").performClick()
+                if (pass == 0) {
+                    compose.onNodeWithText(label(R.string.ai_models)).performScrollTo().performClick()
+                    compose.onNodeWithText(label(R.string.lab_import_model)).assertExists()
+                    compose.onNodeWithContentDescription(label(R.string.close)).performClick()
+                    compose.activityRule.scenario.recreate()
+                }
+                compose.waitUntil(15000) { compose.onAllNodes(ready).fetchSemanticsNodes().isNotEmpty() }
+                click(R.string.use_photo)
+                compose.waitUntil(45000) {
+                    compose.onAllNodes(hasText(label(R.string.food_name)) and hasSetTextAction())
+                        .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                }
+                enter(R.string.food_name, uniqueName)
+                if (pass == 0) {
+                    // Enter the independently reviewed values where this dense label is incomplete.
+                    enter(R.string.energy, "317")
+                    enter(R.string.protein, "12.8")
+                    enter(R.string.fat, "17.8")
+                    enter(R.string.carbs, "26.4")
+                } else {
+                    compose.waitUntil(10000) {
+                        compose.onAllNodesWithText(label(R.string.match_use)).fetchSemanticsNodes().size == 1
+                    }
+                    compose.onNode(hasText(uniqueName) and SemanticsMatcher.expectValue(
+                        androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Button,
+                    )).performScrollTo().performTouchInput { click() }
+                    compose.onNodeWithText(label(R.string.match_nutrition_comparison)).assertExists()
+                    compose.onNodeWithText(label(R.string.match_use_saved)).performScrollTo().performClick()
+                    // The manually changed name matches the candidate exactly.
+                    compose.waitUntil(5000) {
+                        compose.onAllNodesWithText(label(R.string.match_values_applied)).fetchSemanticsNodes().isNotEmpty()
+                    }
+                }
+                org.junit.Assert.assertEquals(pass, entries().size)
+                enter(R.string.amount, if (pass == 0) "100" else "75")
+                click(R.string.save_food)
+                compose.waitUntil(10000) { entries().size == pass + 1 }
+            }
+            kotlinx.coroutines.runBlocking {
+                val records = entries()
+                val links = records.map { requireNotNull(database.foodCatalogDao().entryLink(it.portableId)).revisionId }
+                org.junit.Assert.assertEquals(1, links.distinct().size)
+                org.junit.Assert.assertEquals(setOf(10000L, 7500L), records.map { it.eatenGramsHundredths }.toSet())
+                org.junit.Assert.assertNull(database.foodCatalogDao().revision(links.first())?.packageMassHundredths)
+            }
+        } finally {
+            kotlinx.coroutines.runBlocking { removeTestEntries(database, uniqueName) }
+            database.close()
+            photos.forEach { resolver.delete(it, null, null) }
         }
     }
 
@@ -222,7 +320,7 @@ class PhotoPickerFlowTest {
             try {
                 kotlinx.coroutines.runBlocking {
                     previousChoices.forEach { (task, id) -> preferences.selectAiModel(task, id) }
-                    entries().filter { it.name == uniqueName }.forEach { database.diaryDao().delete(it.id) }
+                    removeTestEntries(database, uniqueName)
                 }
                 database.close()
                 resolver.delete(photo, null, null)
@@ -359,7 +457,7 @@ class PhotoPickerFlowTest {
             try {
                 kotlinx.coroutines.runBlocking {
                     preferences.selectAiModel("package", previous)
-                    entries().filter { it.name == uniqueName }.forEach { database.diaryDao().delete(it.id) }
+                    removeTestEntries(database, uniqueName)
                 }
                 database.close()
                 photos.forEach { resolver.delete(it, null, null) }

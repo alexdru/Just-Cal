@@ -31,7 +31,7 @@ class RoomDiaryRepository @Inject constructor(private val dao: DiaryDao, private
     private suspend fun index(id: Long) {
         val db = database ?: return
         val row = dao.get(id) ?: return
-        if (db.foodCatalogDao().entryLink(row.portableId) == null) RoomFoodCatalogRepository(db).indexDiary(row)
+        RoomFoodCatalogRepository(db).indexDiary(row)
     }
     private suspend fun <T> transaction(block: suspend () -> T): T = database?.withTransaction { block() } ?: block()
 }

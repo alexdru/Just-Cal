@@ -249,7 +249,9 @@ fun JustCalApp(splashVisible: Boolean = false) {
                                     if (route !in stack) viewModel.closeReview()
                                 }
                             }
-                            PhotoReviewScreen(route.image, viewModel.images,
+                            val rotation by viewModel.rotation.collectAsStateWithLifecycle()
+                            PhotoReviewScreen(route.image.withClockwiseQuarterTurns(rotation), viewModel.images,
+                                onRotate = viewModel::rotate,
                                 packageState = packageState,
                                 packageModel = packageModel, packageAssistanceEnabled = packageAssistance,
                                 onPackageAssistance = viewModel::setPackageAssistance,
@@ -306,7 +308,7 @@ fun JustCalApp(splashVisible: Boolean = false) {
                                 claimInitialFocus = viewModel::claimInitialFocus,
                                 onChangeDate = viewModel::changeDate, onDuplicate = viewModel::duplicate,
                                 onMatchAction = viewModel::matchingAction, onInspectMatch = viewModel::inspectMatch,
-                                onSelectMatch = viewModel::selectMatch, onReuseMatch = viewModel::reuseDuplicate,
+                                onSelectMatch = viewModel::selectMatch,
                                 onRetention = viewModel::setRetention,
                                 onProductDetails = viewModel::changeProductDetails)
                         }
@@ -330,6 +332,7 @@ fun JustCalApp(splashVisible: Boolean = false) {
             )
         }
         Box(Modifier.fillMaxSize()) {
+            val canSwipeTabs = current is MainTab && WindowInsets.ime.getBottom(LocalDensity.current) == 0 && launcherDay == null
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize().testTag("main_pager"),
@@ -338,7 +341,7 @@ fun JustCalApp(splashVisible: Boolean = false) {
                 // and repeats that expensive work on every return to Home.
                 beyondViewportPageCount = if (warmRootTabs) MainTab.entries.lastIndex else 0,
                 key = { MainTab.entries[it] },
-                userScrollEnabled = current is MainTab && WindowInsets.ime.getBottom(LocalDensity.current) == 0 && launcherDay == null,
+                userScrollEnabled = canSwipeTabs,
                 overscrollEffect = null,
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = CalMotion.tab()),
             ) { index ->
@@ -355,6 +358,8 @@ fun JustCalApp(splashVisible: Boolean = false) {
                     val noMotion = !LocalMotionEnabled.current
                     NavDisplay(
                         modifier = Modifier.fillMaxSize().then(
+                            if (canSwipeTabs && active) Modifier.rejectVerticalPagerDrags() else Modifier,
+                        ).then(
                             if (active) Modifier else Modifier.clearAndSetSemantics {},
                         ),
                         entries = entries.getValue(tab),

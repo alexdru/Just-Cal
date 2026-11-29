@@ -110,12 +110,8 @@
     <string name="language_russian">Русский</string>
     <string name="nutrition_with_unit">%1$s %2$s</string>
     <string name="ocr_processing">Reading the label…</string>
-    <string name="ocr_review_values">Check every value against the label. Fill in any empty fields, and change the amount if you ate less than the package.</string>
     <string name="ocr_basis_unknown">Nutrition per 100 g wasn’t identified clearly. Enter the per-100-g values from the label.</string>
-    <string name="ocr_confidence">Text recognition confidence: %1$d%%. This does not verify the nutrition values.</string>
     <string name="ocr_net_weight">Package net weight: %1$s g · change the amount eaten below.</string>
-    <string name="ocr_show_text">Show recognized text</string>
-    <string name="ocr_hide_text">Hide recognized text</string>
     <string name="macro_detail">P %1$s g · F %2$s g · C %3$s g</string>
     <string name="review_package_guidance">Keep the full nutrition label clear and free of glare.</string>
     <string name="review_meal_guidance">Keep the whole dish in frame. We will suggest its name.</string>
@@ -169,4 +165,5 @@
     <string name="review_failed">Could not recognize this photo</string>
     <string name="review_retry_hint">Try again, choose another photo or enter the details manually.</string>
     <string name="review_image_unavailable">Photo unavailable. Choose another.</string>
+    <string name="rotate_photo">Rotate photo clockwise</string>
 </resources>

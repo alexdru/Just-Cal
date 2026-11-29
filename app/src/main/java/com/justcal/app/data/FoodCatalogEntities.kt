@@ -47,5 +47,6 @@ data class FoodTokenEntity(val token: String, val ownerKey: String)
     ForeignKey(entity = FoodSearchEntity::class, parentColumns = ["key"], childColumns = ["ownerKey"], onDelete = ForeignKey.CASCADE),
 ], indices = [Index("ownerKey")])
 data class FoodHistoryMember(@PrimaryKey val entryId: String, val ownerKey: String)
-data class HistorySearchRow(@Embedded val snapshot: FoodSearchEntity, val entryId: String, val count: Int, val lastDay: Long)
+data class HistorySearchRow(@Embedded val snapshot: FoodSearchEntity, val entryId: String, val count: Int, val lastDay: Long,
+    val sharedRevisionId: String?)
 data class HistoryAggregate(val entryId: String?, val count: Int, val lastDay: Long?)

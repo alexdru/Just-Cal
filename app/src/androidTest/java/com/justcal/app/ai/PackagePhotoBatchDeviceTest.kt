@@ -41,6 +41,8 @@ class PackagePhotoBatchDeviceTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(args.getString("packagePhotoBatch") == "true")
+        val turns = args.getString("batchQuarterTurns")?.toInt()
+        require(turns == null || turns in 0..3)
         val engine = args.getString("batchEngine") ?: "ocr"
         require(engine in setOf("ocr", "paddleocr-vl16", "gemma4-e2b"))
         val preferCrop = (engine == "paddleocr-vl16") || (args.getString("batchCrop") == "true")
@@ -82,11 +84,14 @@ class PackagePhotoBatchDeviceTest {
                 var failure: String? = null
                 var initializationMs: Long? = null
                 var metrics: AiMetrics? = null
+                var sampledNativeHeapBytes: Long? = null
+                var sampledProcessPssKiB: Long? = null
                 val raw = StringBuilder()
                 var payload: JsonObject = buildJsonObject {}
                 try {
                     file.copyTo(copy, overwrite = true)
                     image = images.prepare(Uri.fromFile(copy), ImageSource.CAMERA, ScanRequest(ScanMode.PACKAGE, 456))
+                    if (turns != null) image = image.withClockwiseQuarterTurns(turns)
                     if (engine == "ocr") {
                         val result = ocr.recognize(images.verify(image))
                         val label = NutritionLabelParser.parse(result)
@@ -133,6 +138,8 @@ class PackagePhotoBatchDeviceTest {
                                 raw.append(it)
                             }
                         }
+                        sampledNativeHeapBytes = android.os.Debug.getNativeHeapAllocatedSize()
+                        sampledProcessPssKiB = android.os.Debug.getPss()
                         if (engine == "paddleocr-vl16") {
                             val parsed = NutritionLabelParser.parseUnscoredTranscription(raw.toString())
                             val hybrid = TranscriptionNutrition.merge(PackageScanPrefill.from(baseline).label, raw.toString())
@@ -188,6 +195,7 @@ class PackagePhotoBatchDeviceTest {
                     put("fixture", relative)
                     put("inputSha256", inputHash)
                     put("inputBytes", file.length())
+                    put("quarterTurns", turns ?: 0)
                     put("device", Build.MANUFACTURER + "/" + Build.MODEL)
                     put("api", Build.VERSION.SDK_INT)
                     put("runtimeVersion", if (engine == "ocr") "bundled-PP-OCRv5" else AI_RUNTIME_VERSION)
@@ -213,6 +221,8 @@ class PackagePhotoBatchDeviceTest {
                     put("failure", failure?.let(::JsonPrimitive) ?: JsonNull)
                     put("initializationMs", initializationMs?.let(::JsonPrimitive) ?: JsonNull)
                     put("elapsedMs", SystemClock.elapsedRealtime() - began)
+                    put("sampledNativeHeapBytes", sampledNativeHeapBytes?.let(::JsonPrimitive) ?: JsonNull)
+                    put("sampledProcessPssKiB", sampledProcessPssKiB?.let(::JsonPrimitive) ?: JsonNull)
                     put("raw", raw.toString())
                     put(
                         "metrics",

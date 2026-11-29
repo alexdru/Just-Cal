@@ -19,7 +19,18 @@ data class PreparedImage(
     val width: Int,
     val height: Int,
     val mimeType: String,
-)
+    val clockwiseQuarterTurns: Int = 0,
+) {
+    fun withClockwiseQuarterTurns(turns: Int): PreparedImage {
+        require(turns in 0..3)
+        val swap = (turns - clockwiseQuarterTurns) % 2 != 0
+        return copy(
+            width = if (swap) height else width,
+            height = if (swap) width else height,
+            clockwiseQuarterTurns = turns,
+        )
+    }
+}
 
 /** Created only after the user reviews the prepared image. No nutrition is inferred. */
 data class VerifiedImageInput(val image: PreparedImage)

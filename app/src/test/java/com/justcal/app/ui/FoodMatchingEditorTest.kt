@@ -49,7 +49,6 @@ class FoodMatchingEditorTest {
         override suspend fun candidate(key: String) = rows[key]
         override suspend fun revisions(productId: String, offset: Int) = versionRows.filter { it.revision.productId == productId }.drop(offset).take(20)
         override suspend fun save(entry: DiaryEntry, request: CatalogSave): Long { lastRequest = request; return 1 }
-        override suspend fun duplicates(revision: ProductRevision) = emptyList<FoodCandidate>()
         override suspend fun archive(productId: String) { rows.clear() }
         override suspend fun forget(productId: String) { rows.clear() }
     }
@@ -143,19 +142,16 @@ class FoodMatchingEditorTest {
         assertEquals("001,00", restored.state.value.draft.amount)
         assertEquals("Original scan", restored.state.value.draft.name)
     }
-    @Test fun historyApplyRequiresSeparateUncheckedPromotion() = runTest(dispatcher) {
+    @Test fun historyApplyKeepsTheEntrySearchableWithoutCreatingAProduct() = runTest(dispatcher) {
         val c = catalog()
         c.rows["H:a"] = FoodCandidate("H:a", a, "entry", 3, 123)
         val vm = vm(c); advanceUntilIdle()
-        assertEquals(Retention.NEW_PRODUCT, vm.state.value.matching.memory.retention)
         vm.inspectMatch("H:a"); advanceUntilIdle(); vm.applyMatch()
-        assertEquals(Retention.DIARY_ONLY, vm.state.value.matching.memory.retention)
         assertTrue(vm.state.value.matching.memory.fromHistory)
-        vm.setRetention(Retention.NEW_PRODUCT)
         vm.change(FoodField.AMOUNT, "1")
         vm.save(); advanceUntilIdle()
-        assertEquals(Retention.NEW_PRODUCT, c.lastRequest!!.retention)
-        assertEquals("HISTORY_PROMOTION", c.lastRequest!!.provenance)
+        assertEquals(Retention.DIARY_ONLY, c.lastRequest!!.retention)
+        assertNull(c.lastRequest!!.selectedRevision)
     }
     @Test fun copiedNutritionAndAmountNeverTriggerSearch() = runTest(dispatcher) {
         val c = catalog(); val vm = vm(c); advanceUntilIdle()

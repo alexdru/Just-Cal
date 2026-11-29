@@ -51,4 +51,5 @@
     <string name="ai_package_assistance_missing">Set up help with missing macros</string>
     <string name="ai_package_model_processing">Completing missing macros…</string>
     <string name="ai_package_with_model">OCR + %1$s</string>
+    <string name="ai_package_macros_only">Missing package macros</string>
 </resources>

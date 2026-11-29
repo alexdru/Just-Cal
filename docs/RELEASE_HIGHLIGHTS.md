@@ -1,8 +1,12 @@
-# v0.24.1
+# v0.25.0
 
-- Move the diary, editor and settings to stable Material 3 Expressive components.
+- Rotate captured and selected photos before scanning a package or meal.
   Evidence: THIS_COMMIT
-- Update camera capture and its Compose viewfinder to CameraX 1.7.
+- Keep vertical and diagonal scrolling on the current diary tab.
   Evidence: THIS_COMMIT
-- Update the Android libraries that manage diary navigation, screen state and predictive Back.
+- Compare saved foods in the editor and apply their nutrition with a dedicated Use button.
+  Evidence: THIS_COMMIT
+- Find past diary entries automatically and reuse saved products without a checkbox.
+  Evidence: THIS_COMMIT
+- Display equivalent nutrition values consistently in both comparison columns.
   Evidence: THIS_COMMIT

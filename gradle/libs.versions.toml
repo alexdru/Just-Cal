@@ -16,7 +16,7 @@ datastore = "1.3.0"
 coroutines = "1.11.0"
 serialization = "1.13.0"
 camerax = "1.7.0"
-litertlm = "0.18.1"
+litertlm = "0.20.0"
 # Pinned to the runtimes validated with the bundled OCR exports on Android 11.
 #noinspection NewerVersionAvailable
 onnxruntime = "1.23.2"

@@ -113,7 +113,7 @@ class RoomFoodCatalogRepository @Inject constructor(private val database: DiaryD
                 val s = row.snapshot
                 FoodCandidate(s.key, ProductRevision(s.key, s.key, name = s.name, energy = s.energy,
                     protein = s.protein, fat = s.fat, carbs = s.carbs, savedAtMillis = 0,
-                    origins = "DIARY_HISTORY"), row.entryId, row.count, row.lastDay)
+                    origins = "DIARY_HISTORY"), row.entryId, row.count, row.lastDay, sharedRevisionId = row.sharedRevisionId)
             }
             revisions + history
         }
@@ -131,13 +131,6 @@ class RoomFoodCatalogRepository @Inject constructor(private val database: DiaryD
     override suspend fun revisions(productId: String, offset: Int): List<FoodCandidate> = withContext(Dispatchers.IO) {
         dao.revisions(productId, offset.coerceAtLeast(0)).map { FoodCandidate("R:" + it.id, it.domain()) }
     }
-    override suspend fun duplicates(revision: ProductRevision): List<FoodCandidate> = withContext(Dispatchers.IO) {
-        dao.duplicates(revision.name, revision.energy, revision.protein, revision.fat, revision.carbs)
-            .filter { it.brand == revision.brand && it.manufacturer == revision.manufacturer && it.retailer == revision.retailer &&
-                it.deliveryService == revision.deliveryService && it.packageMassHundredths == revision.packageMassHundredths }
-            .map { FoodCandidate("R:" + it.id, it.domain()) }
-    }
-
     override suspend fun save(entry: DiaryEntry, request: CatalogSave): Long = withContext(Dispatchers.IO) {
         listOf(request.entryUuid, request.productUuid, request.revisionUuid).forEach { id ->
             require(java.util.UUID.fromString(id).toString() == id) { "Invalid creation UUID" }
@@ -160,7 +153,13 @@ class RoomFoodCatalogRepository @Inject constructor(private val database: DiaryD
                         "Creation identity has different catalog payload"
                     }
                 }
-                if (request.retention == Retention.REUSE) check(link?.revisionId == request.selectedRevision)
+                if (request.retention == Retention.AUTO_PACKAGE && link != null) {
+                    val committed = checkNotNull(dao.revision(link.revisionId)?.domain())
+                    check(link.revisionId == request.revisionUuid && canonicalEqual(committed, revisionFrom(entry, request, null))) {
+                        "Creation identity has different catalog payload"
+                    }
+                }
+                if (request.retention == Retention.REUSE) check(link == null || link.revisionId == request.selectedRevision)
                 if (request.retention == Retention.NEW_PRODUCT || request.retention == Retention.NEW_REVISION)
                     check(link?.revisionId == request.revisionUuid || link?.revisionId == request.selectedRevision)
                 return@withTransaction existing.id
@@ -177,9 +176,10 @@ class RoomFoodCatalogRepository @Inject constructor(private val database: DiaryD
                 Retention.REUSE -> selected
                 Retention.NEW_REVISION -> if (same) selected else proposed
                 Retention.NEW_PRODUCT -> requireNotNull(proposed)
+                Retention.AUTO_PACKAGE -> requireNotNull(proposed).takeUnless { hasIdentityAmbiguity(it) }
             }
             if (revision != null && dao.revision(revision.id) == null) {
-                if (request.retention == Retention.NEW_PRODUCT) dao.insertProduct(ProductEntity(revision.productId, request.revisionSavedAtMillis ?: entry.createdAtMillis, false))
+                if (retention == Retention.NEW_PRODUCT || retention == Retention.AUTO_PACKAGE) dao.insertProduct(ProductEntity(revision.productId, request.revisionSavedAtMillis ?: entry.createdAtMillis, false))
                 dao.insertRevision(ProductRevisionEntity.from(revision))
                 indexRevision(revision)
             } else if (revision != null) check(dao.revision(revision.id)?.domain() == revision)
@@ -188,10 +188,21 @@ class RoomFoodCatalogRepository @Inject constructor(private val database: DiaryD
             }
             val previousLink = if (request.preserveExistingAssociation) dao.entryLink(uuid) else null
             dao.unlink(uuid)
-            dao.removeMember(uuid)
             if (revision != null) dao.link(EntryProductLinkEntity(uuid, revision.id, request.provenance))
-                else if (previousLink != null) dao.link(previousLink) else indexEntry(row.copy(id = id))
+            else if (previousLink != null) dao.link(previousLink)
+            indexDiary(row.copy(id = id))
             id
+        }
+    }
+
+    /** Runs inside the save transaction, including against unindexed or archived revisions. */
+    private suspend fun hasIdentityAmbiguity(proposed: ProductRevision): Boolean {
+        val name = FoodMatcher.normalizeName(proposed.name)
+        if (name.tokens.isEmpty() || name.truncated) return true
+        if (dao.revisionNames().any { FoodMatcher.normalizeName(it).tokens == name.tokens }) return true
+        val matches = search(proposed.evidence())
+        return matches.truncated || matches.candidates.any {
+            it.historyEntryUuid == null && it.match?.category != FoodMatchCategory.INSUFFICIENT
         }
     }
 

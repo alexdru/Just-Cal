@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.justcal.app.ocr.LabelBasis
 import com.justcal.app.ocr.PackageScanPrefill
 import com.justcal.app.ocr.matchEvidence
 import com.justcal.app.domain.Retention
@@ -52,7 +53,7 @@ internal fun CheckFoodScreen(
     scan: PackageScanPrefill? = null, claimInitialFocus: () -> Boolean = { false },
     onChangeDate: (Long) -> Unit = {}, onDuplicate: (Long) -> Unit = {},
     onMatchAction: (String) -> Unit = {}, onInspectMatch: (String) -> Unit = {},
-    onSelectMatch: (String) -> Unit = {}, onReuseMatch: (String) -> Unit = {},
+    onSelectMatch: (String) -> Unit = {},
     onRetention: (Retention) -> Unit = {}, onProductDetails: (ProductDetails) -> Unit = {},
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -175,7 +176,10 @@ internal fun CheckFoodScreen(
                             done = field == FoodField.AMOUNT,
                             onNext = { FoodField.entries.getOrNull(field.ordinal + 1)?.let { fieldFocus.getValue(it).requestFocus() } })
                     }
-                    scan?.let { PackageRecognitionSummary(it) }
+                    if (scan != null && scan.label.basis != LabelBasis.PER_100_G) {
+                        Text(stringResource(R.string.ocr_basis_unknown),
+                            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    }
                     FoodMatchSuggestions(
                         state = state,
                         baseline = scan?.matchEvidence(state.recognition),
@@ -189,10 +193,12 @@ internal fun CheckFoodScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (result.conflicts.isNotEmpty()) Text(stringResource(R.string.ai_conflicts),
                             color = MaterialTheme.colorScheme.error)
-                        var evidence by rememberSaveable { mutableStateOf(false) }
-                        TextButton(onClick = { evidence = !evidence }) { Text(stringResource(R.string.lab_raw_response)) }
-                        if (evidence) androidx.compose.foundation.text.selection.SelectionContainer {
-                            Text(result.evidence, style = MaterialTheme.typography.bodySmall)
+                        if (scan == null) {
+                            var evidence by rememberSaveable { mutableStateOf(false) }
+                            TextButton(onClick = { evidence = !evidence }) { Text(stringResource(R.string.lab_raw_response)) }
+                            if (evidence) androidx.compose.foundation.text.selection.SelectionContainer {
+                                Text(result.evidence, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                     input(FoodField.NAME, Modifier.fillMaxWidth())
@@ -218,7 +224,7 @@ internal fun CheckFoodScreen(
                             stringResource(R.string.ocr_net_weight, nutritionText(scan.label.netGrams.value.toBigDecimal(), 2)),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         input(FoodField.AMOUNT, Modifier.fillMaxWidth())
-                        FoodRetentionControls(state, onRetention, onProductDetails)
+                        FoodProductDetails(state, scan != null && !editing, onRetention, onProductDetails)
                         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
                             Column(Modifier.fillMaxWidth().padding(CalSpacing.dense).animateContentSize(CalMotion.size()), verticalArrangement = Arrangement.spacedBy(CalSpacing.related)) {
                                 Text(stringResource(R.string.portion_preview), style = MaterialTheme.typography.labelLarge)
@@ -248,13 +254,6 @@ internal fun CheckFoodScreen(
     if (confirmDelete) EntryDeleteDialog(
         onDismiss = { confirmDelete = false },
         onConfirm = { confirmDelete = false; onDelete() },
-    )
-    if (state.matching.duplicates.isNotEmpty()) DuplicateProductDialog(
-        state = state,
-        onDismiss = { onMatchAction("cancel_duplicates") },
-        onReuse = onReuseMatch,
-        onKeepSeparate = { onMatchAction("separate") },
-        onDiaryOnly = { onMatchAction("diary") },
     )
     if (state.matching.pending != null && !state.matching.comparisonOpen) ReplacementDialog(
         onDismiss = { onMatchAction("cancel") },

@@ -62,17 +62,31 @@ class ImagePreprocessorTest {
                 assertEquals(if (orientation >= 5) 80 else 120, prepared.width)
                 assertEquals(if (orientation >= 5) 120 else 80, prepared.height)
                 assertArrayEquals(bytes, input.readBytes())
-                val upright = images.decode(prepared)
-                try {
-                    val actual = listOf(upright.getPixel(10, 10), upright.getPixel(upright.width - 11, 10),
-                        upright.getPixel(10, upright.height - 11), upright.getPixel(upright.width - 11, upright.height - 11))
-                    corners[orientation - 1].zip(actual).forEach { (expected, pixel) ->
-                        assertTrue("Orientation $orientation red", kotlin.math.abs(Color.red(expected) - Color.red(pixel)) < 10)
-                        assertTrue("Orientation $orientation green", kotlin.math.abs(Color.green(expected) - Color.green(pixel)) < 10)
-                        assertTrue("Orientation $orientation blue", kotlin.math.abs(Color.blue(expected) - Color.blue(pixel)) < 10)
+                val expected = corners[orientation - 1]
+                val orders = listOf(listOf(0, 1, 2, 3), listOf(2, 0, 3, 1),
+                    listOf(3, 2, 1, 0), listOf(1, 3, 0, 2))
+                var image = prepared
+                for (turn in listOf(0, 1, 2, 3, 0)) {
+                    image = image.withClockwiseQuarterTurns(turn)
+                    for (preview in listOf(false, true)) {
+                        val decoded = images.decode(image, preview)
+                        try {
+                            assertEquals(image.width, decoded.width)
+                            assertEquals(image.height, decoded.height)
+                            val actual = listOf(decoded.getPixel(10, 10), decoded.getPixel(decoded.width - 11, 10),
+                                decoded.getPixel(10, decoded.height - 11), decoded.getPixel(decoded.width - 11, decoded.height - 11))
+                            orders[turn].map(expected::get).zip(actual).forEach { (color, pixel) ->
+                                val message = "EXIF $orientation, turn $turn, preview $preview"
+                                assertTrue(message, kotlin.math.abs(Color.red(color) - Color.red(pixel)) < 10)
+                                assertTrue(message, kotlin.math.abs(Color.green(color) - Color.green(pixel)) < 10)
+                                assertTrue(message, kotlin.math.abs(Color.blue(color) - Color.blue(pixel)) < 10)
+                            }
+                        } finally { decoded.recycle() }
                     }
-                    assertEquals(prepared, images.verify(prepared).image)
-                } finally { upright.recycle() }
+                    assertEquals(image, images.verify(image).image)
+                }
+                assertEquals(prepared, image)
+                assertArrayEquals(bytes, input.readBytes())
             } finally { input.delete() }
         }
     }

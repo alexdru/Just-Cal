@@ -78,6 +78,7 @@ android {
         versionCode = releaseVersionCode
         versionName = releaseVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "LITERT_LM_VERSION", "\"${libs.versions.litertlm.get()}\"")
         // OnePlus 7T/12 and ARM64 emulators. The upstream x86 OpenCV includes proprietary
         // Intel IPP; it must not be shipped as part of this GPL application.
         //noinspection ChromeOsAbiSupport

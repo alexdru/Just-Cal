@@ -98,9 +98,13 @@ class PackageInferenceClient internal constructor(
                 }
                 if (bound) withContext(Dispatchers.Main.immediate) { context.unbindService(connection) }
                 if (remote != null) {
-                    // onUnbind kills the single-use process; never release images/lease ahead of it.
-                    dead.await()
-                    runCatching { remote.binder.unlinkToDeath(death, 0) }
+                    // onUnbind kills the single-use process. An Android Binder death callback can
+                    // be lost during unbind. A failed ping independently confirms that Binder died.
+                    val binder = remote.binder
+                    while (!dead.isCompleted && binder.pingBinder()) {
+                        withTimeoutOrNull(250) { dead.await() }
+                    }
+                    runCatching { binder.unlinkToDeath(death, 0) }
                 }
                 events.cancel()
             }

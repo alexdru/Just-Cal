@@ -18,8 +18,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ExpressiveNavigationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private lateinit var activity: MainActivity
     private lateinit var original: com.justcal.app.domain.AppSettings
     @org.junit.Before fun retainOriginalPreferences() {
+        activity = compose.activity
         original = kotlinx.coroutines.runBlocking {
             com.justcal.app.data.GoalPreferences(
                 androidx.test.core.app.ApplicationProvider.getApplicationContext(),
@@ -35,7 +37,7 @@ class ExpressiveNavigationTest {
         }
     }
     private fun tab(id: Int) = compose.onNode(
-        hasText(compose.activity.getString(id)) and
+        hasText(activity.getString(id)) and
             SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
     )
 
@@ -59,6 +61,102 @@ class ExpressiveNavigationTest {
         tab(R.string.home).performClick().assertIsSelected()
         tab(R.string.settings).performClick().assertIsSelected()
         compose.onNode(hasText(goal) and hasSetTextAction()).assertTextContains("2345")
+    }
+
+    @Test fun verticalDiagonalFromRootChromeDoesNotSwitchPages() {
+        val topBar = compose.onNodeWithTag("cal_top_bar")
+        for (id in listOf(R.string.home, R.string.history, R.string.settings)) {
+            tab(id).performClick().assertIsSelected()
+            val bar = topBar.fetchSemanticsNode().boundsInRoot
+            for (direction in listOf(-1, 1)) {
+                compose.onNodeWithTag("main_pager").performTouchInput {
+                    val startY = bar.center.y
+                    val startX = width * if (direction < 0) .82f else .18f
+                    val dx = direction * width * .6f
+                    swipe(androidx.compose.ui.geometry.Offset(startX, startY),
+                        androidx.compose.ui.geometry.Offset(startX + dx, startY + width * .9f), 220)
+                }
+                tab(id).assertIsSelected()
+            }
+        }
+        compose.onNodeWithTag("main_pager").performTouchInput { swipeRight() }
+        tab(R.string.history).assertIsSelected()
+        compose.onNodeWithTag("main_pager").performTouchInput { swipeRight() }
+        tab(R.string.home).assertIsSelected()
+    }
+
+    @Test fun diagonalAndFastVerticalSwipesScrollPopulatedRoots() {
+        val repository = dagger.hilt.android.EntryPointAccessors.fromApplication(
+            compose.activity.applicationContext, DebugDiaryAccess::class.java,
+        ).diary()
+        val today = java.time.LocalDate.now().toEpochDay()
+        val run = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("swipeFixtureRun")
+            ?: java.util.UUID.randomUUID().toString().take(8)
+        require(run.matches(Regex("[a-f0-9]{8}")))
+        val prefix = "Swipe fixture $run"
+        val ids = mutableListOf<Long>()
+        try {
+            kotlinx.coroutines.runBlocking {
+                repository.observeAll().first().filter { it.name.startsWith("$prefix ") }
+                    .forEach { repository.delete(it.id) }
+                repeat(25) { index ->
+                    ids += repository.save(com.justcal.app.domain.DiaryEntry(
+                        name = "$prefix today $index",
+                        per100g = com.justcal.app.domain.NutritionPer100g(11000, 1200, 100, 1400),
+                        eatenGramsHundredths = 10000, dayEpoch = today, createdAtMillis = index.toLong(),
+                    ))
+                    ids += repository.save(com.justcal.app.domain.DiaryEntry(
+                        name = "$prefix earlier $index",
+                        per100g = com.justcal.app.domain.NutritionPer100g(11000, 1200, 100, 1400),
+                        eatenGramsHundredths = 10000, dayEpoch = today - index - 1,
+                        createdAtMillis = index.toLong(),
+                    ))
+                }
+            }
+            for ((id, tag) in listOf(R.string.home to "today_list", R.string.history to "history_list",
+                R.string.settings to "settings_scroll")) {
+                tab(id).performClick().assertIsSelected()
+                val list = compose.onNodeWithTag(tag)
+                fun scrollPosition() = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+                val originalScroll = scrollPosition()
+                repeat(4) { index ->
+                    compose.onNodeWithTag("main_pager").performTouchInput {
+                        val dx = width * (if (index % 2 == 0) .26f else -.26f)
+                        val startY = height * .73f
+                        val endY = height * .26f
+                        swipe(androidx.compose.ui.geometry.Offset(centerX - dx / 2, startY),
+                            androidx.compose.ui.geometry.Offset(centerX + dx / 2, endY),
+                            if (index % 2 == 0) 350 else 110)
+                    }
+                    tab(id).assertIsSelected()
+                }
+                org.junit.Assert.assertTrue("The current page must scroll", scrollPosition() > originalScroll)
+                repeat(4) { index ->
+                    compose.onNodeWithTag("main_pager").performTouchInput {
+                        val dx = width * (if (index % 2 == 0) -.26f else .26f)
+                        swipe(androidx.compose.ui.geometry.Offset(centerX - dx / 2, height * .26f),
+                            androidx.compose.ui.geometry.Offset(centerX + dx / 2, height * .73f),
+                            if (index % 2 == 0) 110 else 350)
+                    }
+                    tab(id).assertIsSelected()
+                }
+            }
+        } finally {
+            kotlinx.coroutines.runBlocking { ids.forEach { repository.delete(it) } }
+        }
+    }
+
+    @Test fun cancelledHorizontalDragLeavesPagerReadyForAnotherSwipe() {
+        tab(R.string.history).performClick().assertIsSelected()
+        val pager = compose.onNodeWithTag("main_pager")
+        pager.performTouchInput {
+            down(center)
+            moveTo(center.copy(x = centerX - width * .23f))
+            cancel()
+        }
+        tab(R.string.history).assertIsSelected()
+        pager.performTouchInput { swipeLeft() }
+        tab(R.string.settings).assertIsSelected()
     }
 
     @Test fun settingsHidesFabBeforeThePagerSettlesAndGatesDynamicColors() {

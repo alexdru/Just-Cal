@@ -49,18 +49,29 @@ class ModelFiles(private val directory: File) {
     }
 
     fun validation(model: LocalModel): ModelValidation? = runCatching {
-        Json.decodeFromString<ModelValidation>(File(path(model).parentFile, "validation.json").readText())
+        val stored = Json.parseToJsonElement(File(path(model).parentFile, "validation.json").readText()).jsonObject
+        // Older records omitted the default runtime. Their metadata must be inspected again.
+        require("runtime" in stored)
+        validationJson.decodeFromJsonElement<ModelValidation>(stored)
     }.getOrNull()
 
     fun saveValidation(model: LocalModel, value: ModelValidation) = writeValidation(path(model).parentFile!!, value)
 
     internal fun writeValidation(folder: File, value: ModelValidation) {
-        val pending = File(folder, ".validation")
-        pending.outputStream().use { output ->
-            output.write(Json.encodeToString(value).toByteArray())
-            output.fd.sync()
+        val pending = File(folder, ".validation-${UUID.randomUUID()}")
+        try {
+            pending.outputStream().use { output ->
+                output.write(validationJson.encodeToString(value).toByteArray())
+                output.fd.sync()
+            }
+            check(pending.renameTo(File(folder, "validation.json"))) { "Could not save model validation" }
+        } finally {
+            pending.delete()
         }
-        check(pending.renameTo(File(folder, "validation.json"))) { "Could not save model validation" }
+    }
+
+    private companion object {
+        val validationJson = Json { encodeDefaults = true; ignoreUnknownKeys = true }
     }
 
     fun removePartialImports() {

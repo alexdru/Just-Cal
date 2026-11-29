@@ -40,6 +40,7 @@ class PhotoReviewViewModel @Inject constructor(
         prefill = restored, recognition = restoredMeal,
     ))
     val state = mutableState.asStateFlow()
+    val rotation = savedState.getStateFlow("photoRotation", 0)
     val packageAssistanceEnabled = savedState.getStateFlow("packageAssistanceEnabled", true)
     val packageModel = preferences.aiModels.distinctUntilChanged().map { choices ->
         PackageAssistanceModel(loading = false, name = router.packageModelName(choices["package"]))
@@ -51,7 +52,12 @@ class PhotoReviewViewModel @Inject constructor(
     }
     fun attach(image: PreparedImage) { owned = image }
 
-    fun recognize(image: PreparedImage) {
+    fun rotate() {
+        if (!closing && !state.value.busy) savedState["photoRotation"] = (rotation.value + 1) % 4
+    }
+
+    fun recognize(source: PreparedImage) {
+        val image = source.withClockwiseQuarterTurns(rotation.value)
         if (closing || state.value.busy || state.value.prefill != null || state.value.recognition != null) return
         if (image.request.mode == ScanMode.MEAL) {
             mutableState.value = PackageReviewState(busy = true)

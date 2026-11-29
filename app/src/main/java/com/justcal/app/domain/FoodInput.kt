@@ -42,19 +42,10 @@ object FoodValidator {
         val errors = mutableMapOf<FoodField, InputError>()
         if (draft.name.isBlank()) errors[FoodField.NAME] = InputError.REQUIRED
         fun number(field: FoodField): Long? {
-            val text = draft.value(field).trim().replace(',', '.')
-            val value = text.toBigDecimalOrNull()
-            val error = when {
-                text.isEmpty() -> InputError.REQUIRED
-                !text.matches(Regex("-?[0-9]+([.][0-9]+)?")) || value == null -> InputError.NUMBER
-                value.scale() > 2 -> InputError.PRECISION
-                value.signum() < 0 -> InputError.NON_NEGATIVE
-                field == FoodField.AMOUNT && value.signum() == 0 -> InputError.POSITIVE
-                else -> null
-            }
-            if (error != null) { errors[field] = error; return null }
-            return try { requireNotNull(value).movePointRight(2).longValueExact() }
-            catch (_: ArithmeticException) { errors[field] = InputError.TOO_LARGE; null }
+            val (value, error) = parseNumber(draft.value(field))
+            (if (field == FoodField.AMOUNT && value == 0L) InputError.POSITIVE else error)
+                ?.let { errors[field] = it }
+            return value
         }
         val energy = number(FoodField.ENERGY)
         val protein = number(FoodField.PROTEIN)
@@ -65,5 +56,21 @@ object FoodValidator {
             if (errors.isEmpty()) ValidFood(draft.name.trim(), NutritionPer100g(energy!!, protein!!, fat!!, carbs!!), amount!!) else null,
             errors,
         )
+    }
+
+    fun nutritionHundredths(text: String): Long? = parseNumber(text).value
+
+    private data class ParsedNumber(val value: Long? = null, val error: InputError? = null)
+    private val decimal = Regex("-?[0-9]+([.][0-9]+)?")
+
+    private fun parseNumber(input: String): ParsedNumber {
+        val text = input.trim().replace(',', '.')
+        if (text.isEmpty()) return ParsedNumber(error = InputError.REQUIRED)
+        if (!text.matches(decimal)) return ParsedNumber(error = InputError.NUMBER)
+        val value = text.toBigDecimalOrNull() ?: return ParsedNumber(error = InputError.NUMBER)
+        if (value.scale() > 2) return ParsedNumber(error = InputError.PRECISION)
+        if (value.signum() < 0) return ParsedNumber(error = InputError.NON_NEGATIVE)
+        return try { ParsedNumber(value.movePointRight(2).longValueExact()) }
+        catch (_: ArithmeticException) { ParsedNumber(error = InputError.TOO_LARGE) }
     }
 }

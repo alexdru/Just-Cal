@@ -50,8 +50,9 @@ fun AiModelsScreen(vm: AiModelsViewModel, onBack: () -> Unit) {
             notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         } else vm.download(model)
     }
-    fun modelName(id: String?, fallback: String): String = state.installed.firstOrNull { it.model.id == id }
-        ?.let { it.descriptor?.name ?: it.model.name } ?: fallback
+    fun selectedModel(task: String) = state.installed.firstOrNull {
+        it.model.id == choices[task] && vm.selectable(task, it)
+    }
 
     val available = vm.catalog.models.filter { model -> state.installed.none { it.validation?.sha256 == model.sha256 } }
     Scaffold(
@@ -90,11 +91,12 @@ fun AiModelsScreen(vm: AiModelsViewModel, onBack: () -> Unit) {
                     SectionTitle(stringResource(R.string.ai_defaults))
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                         CalSettingsRow(stringResource(R.string.ai_package_engine), R.drawable.ic_package,
-                            subtitle = modelName(choices["package"], "").takeIf(String::isNotBlank)
+                            subtitle = selectedModel("package")?.let { it.descriptor?.name ?: it.model.name }
                                 ?.let { stringResource(R.string.ai_package_with_model, it) } ?: stringResource(R.string.ai_builtin),
                             index = 0, count = 2, enabled = !state.busy) { choosingTask = "package" }
                         CalSettingsRow(stringResource(R.string.ai_meal_engine), R.drawable.ic_meal,
-                            subtitle = modelName(choices["meal"], stringResource(R.string.ai_disabled)),
+                            subtitle = selectedModel("meal")?.let { it.descriptor?.name ?: it.model.name }
+                                ?: stringResource(R.string.ai_disabled),
                             index = 1, count = 2, enabled = !state.busy) { choosingTask = "meal" }
                     }
                 }
@@ -184,22 +186,23 @@ fun AiModelsScreen(vm: AiModelsViewModel, onBack: () -> Unit) {
                 if (task == "package") Text(stringResource(R.string.ai_package_macros_hint),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val count = models.size + 1
+                val selectedId = selectedModel(task)?.model?.id
                 Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                    SegmentedListItem(selected = choices[task] == null,
+                    SegmentedListItem(selected = selectedId == null,
                         onClick = { select(null) },
                         enabled = !state.busy,
                         shapes = ListItemDefaults.segmentedShapes(0, count),
                         leadingContent = { CalLeadingIcon(if (task == "package") R.drawable.ic_package else R.drawable.ic_edit) },
-                        trailingContent = { RadioButton(selected = choices[task] == null, onClick = null) }) {
+                        trailingContent = { RadioButton(selected = selectedId == null, onClick = null) }) {
                         Text(stringResource(if (task == "package") R.string.ai_builtin else R.string.ai_disabled))
                     }
                     models.forEachIndexed { index, installed ->
-                        SegmentedListItem(selected = choices[task] == installed.model.id,
+                        SegmentedListItem(selected = selectedId == installed.model.id,
                             onClick = { select(installed) },
                             enabled = !state.busy && vm.selectable(task, installed),
                             shapes = ListItemDefaults.segmentedShapes(index + 1, count),
                             leadingContent = { CalLeadingIcon(R.drawable.ic_memory) },
-                            trailingContent = { RadioButton(selected = choices[task] == installed.model.id, onClick = null) }) {
+                            trailingContent = { RadioButton(selected = selectedId == installed.model.id, onClick = null) }) {
                             val name = installed.descriptor?.name ?: installed.model.name
                             Text(if (task == "package") stringResource(R.string.ai_package_with_model, name) else name)
                         }
@@ -281,8 +284,9 @@ fun AiModelsScreen(vm: AiModelsViewModel, onBack: () -> Unit) {
 }
 
 private fun ModelDescriptor.purposeLabel(): Int = when {
-    admitsPackage() && profile == ModelTaskProfile.GENERAL_VISION -> R.string.ai_package_macros_and_name
+    admitsPackage() && admitsMealName() -> R.string.ai_package_macros_and_name
     admitsMealName() -> R.string.ai_name_only
+    admitsPackage() && profile == ModelTaskProfile.GENERAL_VISION -> R.string.ai_package_macros_only
     admitsPackage() -> R.string.ai_profile_label
     else -> R.string.ai_unverified
 }

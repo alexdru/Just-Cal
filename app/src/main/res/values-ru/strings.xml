@@ -106,12 +106,8 @@
     <string name="language_russian">Русский</string>
     <string name="nutrition_with_unit">%1$s %2$s</string>
     <string name="ocr_processing">Читаем этикетку…</string>
-    <string name="ocr_review_values">Сверьте все значения с этикеткой. Заполните пустые поля и измените съеденный вес, если съели не всю упаковку.</string>
     <string name="ocr_basis_unknown">Значения на 100 г не удалось определить однозначно. Введите их с этикетки.</string>
-    <string name="ocr_confidence">Уверенность распознавания текста: %1$d%%. Это не проверка правильности пищевой ценности.</string>
     <string name="ocr_net_weight">Масса нетто упаковки: %1$s г · ниже можно изменить съеденный вес.</string>
-    <string name="ocr_show_text">Показать распознанный текст</string>
-    <string name="ocr_hide_text">Скрыть распознанный текст</string>
     <string name="macro_detail">Б %1$s г · Ж %2$s г · У %3$s г</string>
     <string name="review_package_guidance">Таблица пищевой ценности должна быть чёткой и без бликов.</string>
     <string name="review_meal_guidance">Блюдо целиком в кадре. Распознаем его название.</string>
@@ -165,4 +161,5 @@
     <string name="review_failed">Не удалось распознать фото</string>
     <string name="review_retry_hint">Повторите попытку, выберите другое фото или введите данные вручную.</string>
     <string name="review_image_unavailable">Фото недоступно. Выберите другое.</string>
+    <string name="rotate_photo">Повернуть фото по часовой стрелке</string>
 </resources>

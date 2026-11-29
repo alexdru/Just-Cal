@@ -22,15 +22,17 @@ interface FoodCatalogDao {
     @Query("""SELECT r.* FROM product_revisions r JOIN products p ON p.id = r.productId
         WHERE r.id IN (:ids) AND p.archived = 0""")
     suspend fun revisionSnapshots(ids: List<String>): List<ProductRevisionEntity>
-    @Query("""SELECT s.*, MIN(m.entryId) AS entryId, COUNT(*) AS count, MAX(d.dayEpoch) AS lastDay
+    @Query("""SELECT s.*, MIN(m.entryId) AS entryId, COUNT(*) AS count, MAX(d.dayEpoch) AS lastDay,
+        CASE WHEN COUNT(l.revisionId) = COUNT(*) AND MIN(l.revisionId) = MAX(l.revisionId)
+            THEN MIN(l.revisionId) END AS sharedRevisionId
         FROM food_search s JOIN food_history_members m ON m.ownerKey = s.`key`
-        JOIN diary_entries d ON d.portableId = m.entryId WHERE s.`key` IN (:keys) GROUP BY s.`key`""")
+        JOIN diary_entries d ON d.portableId = m.entryId
+        LEFT JOIN entry_product_links l ON l.entryId = m.entryId WHERE s.`key` IN (:keys) GROUP BY s.`key`""")
     suspend fun historySnapshots(keys: List<String>): List<HistorySearchRow>
     @Query("SELECT * FROM entry_product_links WHERE entryId = :id") suspend fun entryLink(id: String): EntryProductLinkEntity?
     @Query("SELECT * FROM diary_entries WHERE portableId = :uuid") suspend fun entry(uuid: String): DiaryEntryEntity?
     @Query("""SELECT d.* FROM diary_entries d WHERE d.id > :afterId
         AND NOT EXISTS(SELECT 1 FROM food_history_members m WHERE m.entryId = d.portableId)
-        AND NOT EXISTS(SELECT 1 FROM entry_product_links l WHERE l.entryId = d.portableId)
         ORDER BY d.id LIMIT 100""")
     suspend fun unindexedHistory(afterId: Long = 0): List<DiaryEntryEntity>
     @Query("""SELECT r.* FROM product_revisions r JOIN products p ON p.id = r.productId
@@ -68,6 +70,6 @@ interface FoodCatalogDao {
       ) n ON n.`key` = s.`key` WHERE s.source = :source ORDER BY n.overlap DESC, s.`key` LIMIT 201""")
     suspend fun retrieveNutrition(source: String, eLow: Long?, eHigh: Long?, pLow: Long?, pHigh: Long?,
         fLow: Long?, fHigh: Long?, cLow: Long?, cHigh: Long?): List<FoodSearchEntity>
-    @Query("SELECT r.* FROM product_revisions r JOIN products p ON p.id = r.productId WHERE p.archived = 0 AND r.name = :name AND r.energy = :energy AND r.protein = :protein AND r.fat = :fat AND r.carbs = :carbs ORDER BY r.id LIMIT 20")
-    suspend fun duplicates(name: String, energy: Long, protein: Long, fat: Long, carbs: Long): List<ProductRevisionEntity>
+    @Query("SELECT DISTINCT name FROM product_revisions")
+    suspend fun revisionNames(): List<String>
 }

@@ -52,7 +52,7 @@ class FoodMatchingDemoActivity : AppCompatActivity() {
                 handle["AMOUNT"] = "37,51"
                 handle["hasDraft"] = true
                 handle["matchMemory"] = kotlinx.serialization.json.Json.encodeToString(MatchMemory.serializer(),
-                    MatchMemory(dirty = setOf(FoodField.ENERGY), retention = Retention.NEW_PRODUCT))
+                    MatchMemory(dirty = setOf(FoodField.ENERGY)))
             }
             EditorViewModel(session.diary, handle, Clock.systemUTC(), null,
                 LocalDate.now().toEpochDay(), session.scan(scenario), catalog = session.catalog)
@@ -134,7 +134,7 @@ private fun DemoEditor(editor: EditorViewModel, scan: PackageScanPrefill, onBack
         Box(Modifier.weight(1f)) {
             EditorScreen(state, false, editor::change, editor::save, {}, onBack, {}, scan = scan,
                 onMatchAction = editor::matchingAction, onInspectMatch = editor::inspectMatch,
-                onSelectMatch = editor::selectMatch, onReuseMatch = editor::reuseDuplicate,
+                onSelectMatch = editor::selectMatch,
                 onRetention = editor::setRetention,
                 onProductDetails = editor::changeProductDetails)
         }

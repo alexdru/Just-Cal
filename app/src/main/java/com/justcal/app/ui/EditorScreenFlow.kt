@@ -17,7 +17,7 @@ fun EditorScreen(
     scan: PackageScanPrefill? = null, claimInitialFocus: () -> Boolean = { false },
     onChangeDate: (Long) -> Unit = {}, onDuplicate: (Long) -> Unit = {},
     onMatchAction: (String) -> Unit = {}, onInspectMatch: (String) -> Unit = {},
-    onSelectMatch: (String) -> Unit = {}, onReuseMatch: (String) -> Unit = {},
+    onSelectMatch: (String) -> Unit = {},
     onRetention: (Retention) -> Unit = {}, onProductDetails: (ProductDetails) -> Unit = {},
 ) {
     CheckFoodScreen(
@@ -35,7 +35,6 @@ fun EditorScreen(
         onMatchAction = onMatchAction,
         onInspectMatch = onInspectMatch,
         onSelectMatch = onSelectMatch,
-        onReuseMatch = onReuseMatch,
         onRetention = onRetention,
         onProductDetails = onProductDetails,
     )

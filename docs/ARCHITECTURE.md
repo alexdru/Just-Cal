@@ -82,7 +82,7 @@ Only Possible, Conflicting and Insufficient exist; scores are never consumer con
 These are unvalidated ranking heuristics, not measured population accuracy.
 
 The existing EditorViewModel owns editable fields, manual dirty flags, association,
-inspection, retention intent and one SavedStateHandle undo snapshot. Inspection is read-only.
+inspection, an optional explicit revision choice and one SavedStateHandle undo snapshot. Inspection is read-only.
 Apply/undo change only name and four nutrients after a focused confirmation when manual
 changes differ. Amount text and date are preserved exactly. Undo is consumed rather
 than swapped. Pending prompts are dropped on recreation. Matching uses immutable scan
@@ -90,23 +90,25 @@ evidence plus explicitly edited search identity, never copied candidate nutritio
 to name/details debounce 400 ms with latest-job cancellation. Expanded/applied results stay
 stable until Refresh. Failures cannot block manual entry. No inference call is added.
 
-FoodEditor is one Navigation 3 destination with one EditorViewModel draft. Recognition evidence,
-contextual saved-food suggestions, editable nutrition, consumed amount, retention and the sole
-diary Save share one continuous edge-to-edge editor. No-match scans render no matching section.
-Candidate rows expose one direct Use action; tapping the row opens an optional comparison sheet.
-Applying a candidate never persists and collapses to a compact status with one-level Undo.
-Only an overwrite of manual corrections asks for confirmation. Duplicate catalog identities are
-resolved at Save in one focused dialog. Rare revision/archive/forget and identity-retention choices
-stay behind contextual disclosure. Native/predictive Back exits the editor once while Activity
-recreation retains draft, amount, date, association and undo through the parent SavedStateHandle.
+FoodEditor is one Navigation 3 destination with one EditorViewModel draft. Saved-food
+suggestions, editable nutrition, consumed amount, contextual product details and the sole
+diary Save share one edge-to-edge editor. The suggestion body opens comparison while its
+tonal Use button applies values directly. The same locale-aware formatter displays both
+comparison columns. Deltas use exact hundredths for values on a compatible basis.
+Applying a candidate preserves amount and date and offers one-level Undo. Manual
+corrections require confirmation when a replacement changes their value. OCR text,
+confidence and provenance remain available in OCR Diagnostics.
 
-New package scans default Remember for reuse on. Copying historical values switches retention
-off until explicit promotion. Changed applied fields default to diary-only; new revision or
-different product requires selection. Duplicate hints offer explicit reuse/keep separate/
-diary-only without merging. Entry/product/revision UUIDs and creation time survive retries;
-the complete save is one transaction and mismatched reuse of a creation identity is rejected.
-Disappearing selections fall back to diary-only while preserving applied values. Diagnostics
-label catalog/history substitutions separately from later manual corrections.
+Every saved diary entry contributes its own nutrition snapshot to history. An unambiguous
+new package scan can create a catalog product and immutable revision during Save. Candidate
+identity is checked inside the save transaction, including normalized collisions with
+unindexed or archived product names. Ambiguous scans and copied history stay available
+through diary history. Reapplying unchanged catalog values links the exact revision.
+Changing applied values defaults to a diary snapshot. Explicit revision and identity
+choices remain in the product details disclosure. Entry/product/revision UUIDs and
+creation times survive retries. Catalog, diary and history writes share one transaction.
+If an applied revision becomes unavailable, the edited values can still be saved to history.
+Diagnostics distinguish catalog/history substitutions from later manual corrections.
 
 Device evidence uses synthetic scan evidence and isolated Room databases. EN/light and
 RU/dark comparison screenshots cover narrow layouts and 100/150% font sizes. Permissioned
@@ -220,7 +222,9 @@ remains paused rather than becoming a network failure. API 34+ uses UIDT JobServ
 API 30–33 a non-sticky dataSync service.
 Full network/OS transfer validation remains open; see [AI closeout](AI_REDESIGN_PLAN.md).
 
-LiteRT-LM 0.18.1 ModelInfo is inspected/closed off-main before Engine creation.
+LiteRT-LM ModelInfo is inspected and closed off-main before Engine creation.
+The runtime identity used by validation, cache keys and task gates comes from the Gradle
+version catalog.
 BackendSelector intersects actual TEXT/VISION capabilities. One process-wide lease
 covers production, Playground and removal. Unknown artifacts get a fresh Engine per
 independent run. At most one allowed recoverable init fallback is attempted; malformed

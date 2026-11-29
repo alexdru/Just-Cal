@@ -17,15 +17,11 @@
     <string name="match_history_selected">Значения скопированы из дневника; идентичность продукта не подтверждена.</string>
     <string name="match_conflicting">Противоречивые сведения</string>
     <string name="match_insufficient">Недостаточно данных</string>
-    <string name="match_nutrition_summary">ккал / Б / Ж / У на 100 г: %1$s</string>
     <string name="match_basis_unknown">Основа пищевых значений неизвестна или не поддерживается; числа несопоставимы</string>
     <string name="match_fills_missing">Сохранённый продукт может заполнить это значение.</string>
     <string name="match_difference">Разница: %1$s %2$s</string>
-    <string name="match_reusing_product">Запись будет связана с выбранным сохранённым продуктом.</string>
     <string name="match_changes_diary_only">Сейчас правки относятся только к этой записи дневника.</string>
     <string name="match_reuse_options">Сохранить эти изменения для повторного использования…</string>
-    <string name="match_promote">Запомнить как продукт</string>
-    <string name="match_remember">Запомнить для повторного использования</string>
     <string name="match_new_version">Сохранить как новую версию</string>
     <string name="match_different_product">Другой продукт</string>
     <string name="match_details">Сведения о продукте</string>
@@ -38,10 +34,6 @@
     <string name="match_archive">Архивировать продукт</string>
     <string name="match_forget">Забыть продукт</string>
     <string name="match_forget_warning">Удалить продукт, его версии и связи? Записи дневника и их пищевые значения сохранятся.</string>
-    <string name="match_duplicate_title">Продукт с такими значениями уже сохранён</string>
-    <string name="match_duplicates">Уже есть похожие сохранённые значения. Выберите способ сохранения.</string>
-    <string name="match_reuse_product">Использовать сохранённый продукт: %1$s</string>
-    <string name="match_keep_separate">Сохранить отдельно</string>
     <string name="match_diary_only">Только запись дневника</string>
     <string name="match_replace_title">Заменить ваши правки?</string>
     <string name="match_replace_question">Заменить изменённое вами название или пищевые значения? Съеденное количество и дата сохранятся.</string>
@@ -51,4 +43,8 @@
     <string name="backup_graph_counts">Продуктов: %1$d · версий: %2$d · связей: %3$d</string>
     <string name="backup_graph_result">Продукты — добавлено/пропущено/конфликты: %1$s\nВерсии: %2$s\nСвязи: %3$s</string>
     <string name="backup_scope_full">Будут заменены дневник, все продукты, версии и связи. Копия восстановления содержит все предыдущие данные.</string>
+    <string name="match_invalid_value">Неверное значение (%1$s)</string>
+    <string name="match_compare">Сравнить с текущими значениями</string>
+    <string name="match_per_100g">На 100 г</string>
+    <string name="match_macros_compact">Б %1$s · Ж %2$s · У %3$s</string>
 </resources>

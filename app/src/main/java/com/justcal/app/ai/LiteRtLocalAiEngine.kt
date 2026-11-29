@@ -198,6 +198,7 @@ class LiteRtLocalAiEngine @Inject constructor(
                     if (firstResponseMillis == null) firstResponseMillis = elapsedMillis(start)
                     onChunk(text)
                 }
+                val inferenceMillis = elapsedMillis(start)
                 val benchmark = runCatching { conversation.getBenchmarkInfo() }
                 val info = benchmark.getOrNull()
                 loadedModel?.takeIf { firstResponseMillis != null }?.let {
@@ -211,7 +212,7 @@ class LiteRtLocalAiEngine @Inject constructor(
                     backend = selectedBackend,
                     requestedBackend = requestedBackend.name, backendAttempts = attempts.toList(), fallbackReason = fallbackReason,
                     initializationMillis = initializationMillis,
-                    inferenceMillis = elapsedMillis(start),
+                    inferenceMillis = inferenceMillis,
                     firstResponseMillis = firstResponseMillis,
                     nativeFirstTokenSeconds = info?.timeToFirstTokenInSecond?.takeIf { it.isFinite() && (it >= 0) },
                     prefillTokensPerSecond = info?.lastPrefillTokensPerSecond?.takeIf { it.isFinite() && (it > 0) },

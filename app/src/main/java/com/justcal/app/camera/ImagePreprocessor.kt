@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.net.Uri
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -136,9 +137,15 @@ class ImagePreprocessor @Inject constructor(@ApplicationContext private val cont
                     decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
                     decoder.setOnPartialImageListener { false }
                 }
-                decoded.set(bitmap)
+                val oriented = if (image.clockwiseQuarterTurns == 0) bitmap else try {
+                    val rotation = Matrix().apply { setRotate(90f * image.clockwiseQuarterTurns) }
+                    Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, rotation, false)
+                } finally {
+                    bitmap.recycle()
+                }
+                decoded.set(oriented)
                 currentCoroutineContext().ensureActive()
-                bitmap
+                oriented
             }
         } catch (cancelled: CancellationException) {
             decoded.get()?.recycle()

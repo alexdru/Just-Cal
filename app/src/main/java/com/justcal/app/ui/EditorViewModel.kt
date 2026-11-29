@@ -137,9 +137,7 @@ class EditorViewModel @AssistedInject constructor(
 
     fun acknowledgeDuplicate() { mutableState.update { it.copy(duplicated = false) } }
 
-    fun save() = saveWithDuplicateChoice(false)
-
-    private fun saveWithDuplicateChoice(keepSeparate: Boolean) {
+    fun save() {
         if (state.value.busy || state.value.loading || state.value.completed || state.value.missing) return
         if (entryId != null && original == null) return
         val validated = FoodValidator.validate(state.value.draft)
@@ -160,17 +158,10 @@ class EditorViewModel @AssistedInject constructor(
                 val memory = state.value.matching.memory
                 val selected = memory.association
                 val retention = effectiveRetention()
-                if (catalog != null && retention == Retention.NEW_PRODUCT && !keepSeparate) {
-                    val duplicates = catalog.duplicates(proposedRevision(entry))
-                    if (duplicates.isNotEmpty()) {
-                        mutableState.update { it.copy(busy = false, matching = it.matching.copy(duplicates = duplicates)) }
-                        return@launch
-                    }
-                }
                 if (catalog != null) {
                     catalog.save(entry, CatalogSave(reservedUuid("entryUuid"), reservedUuid("productUuid"), reservedUuid("revisionUuid"),
                         retention, selected?.id?.takeUnless { memory.fromHistory }, memory.details,
-                        if (memory.fromHistory) "HISTORY_PROMOTION" else if (scan != null && selected == null) "SCAN_ACCEPTED" else "USER_SELECTED",
+                        if (scan != null && selected == null) "SCAN_ACCEPTED" else "USER_SELECTED",
                         preserveExistingAssociation = entryId != null && selected == null && memory.origin == "SCAN_OR_MANUAL",
                         fieldOrigins = fieldOrigins(), revisionSavedAtMillis = creationTime()))
                 } else repository.save(entry)
@@ -204,7 +195,7 @@ class EditorViewModel @AssistedInject constructor(
     private val originalScan get() = recognition?.draft() ?: scan?.recognition?.draft() ?: scan?.label?.draft()
     private fun restoreMatchMemory(): MatchMemory =
         savedState.get<String>("matchMemory")?.let { runCatching { matchJson.decodeFromString<MatchMemory>(it) }.getOrNull() }
-            ?: MatchMemory(retention = if (entryId == null && scan != null) Retention.NEW_PRODUCT else Retention.DIARY_ONLY)
+            ?: MatchMemory()
     private fun rememberMatch(memory: MatchMemory) {
         savedState["matchMemory"] = matchJson.encodeToString(MatchMemory.serializer(), memory)
         mutableState.update { it.copy(matching = it.matching.copy(memory = memory)) }
@@ -319,8 +310,6 @@ class EditorViewModel @AssistedInject constructor(
             "confirm" -> confirmReplacement(); "cancel" -> cancelReplacement()
             "refresh" -> refreshMatching(); "more" -> showMoreMatches(); "versions" -> alternateVersions()
             "archive" -> archiveInspected(); "forget" -> forgetInspected()
-            "separate" -> keepSeparateProduct(); "diary" -> saveDiaryOnly()
-            "cancel_duplicates" -> mutableState.update { it.copy(matching = it.matching.copy(duplicates = emptyList())) }
         }
     }
     fun applyMatch() = requestReplacement("candidate")
@@ -338,11 +327,16 @@ class EditorViewModel @AssistedInject constructor(
         else -> null
     }
     private fun FoodDraft.fields() = listOf(name, energy, protein, fat, carbs)
+    private fun sameField(field: FoodField, current: String, target: String): Boolean =
+        current == target || (field != FoodField.NAME && FoodValidator.nutritionHundredths(current)?.let {
+            it == FoodValidator.nutritionHundredths(target)
+        } == true)
+
     private fun requestReplacement(action: String) {
         if (state.value.busy) return
         val target = targetFields(action) ?: return
         val current = state.value.draft.fields()
-        if (state.value.matching.memory.dirty.any { it != FoodField.AMOUNT && current[it.ordinal] != target[it.ordinal] })
+        if (state.value.matching.memory.dirty.any { it != FoodField.AMOUNT && !sameField(it, current[it.ordinal], target[it.ordinal]) })
             mutableState.update { it.copy(matching = it.matching.copy(pending = action)) }
         else performReplacement(action)
     }
@@ -351,21 +345,21 @@ class EditorViewModel @AssistedInject constructor(
         val target = targetFields(action) ?: return
         val current = state.value.draft
         val m = state.value.matching.memory
-        val previous = MatchUndo(current.fields(), m.dirty, m.association, m.fromHistory, m.retention, m.details, m.origin)
+        val previous = MatchUndo(current.fields(), m.dirty, m.association, m.fromHistory, m.revisionChoice, m.details, m.origin)
         val next = when (action) {
             "undo" -> {
                 val undo = m.undo ?: return
                 m.copy(dirty = undo.dirty, association = undo.association, fromHistory = undo.history,
-                    retention = undo.retention, details = if (m.detailsDirty) m.details else undo.details, origin = undo.origin, undo = null)
+                    revisionChoice = undo.revisionChoice, details = if (m.detailsDirty) m.details else undo.details, origin = undo.origin, undo = null)
             }
             "scan" -> m.copy(dirty = emptySet(), association = null, fromHistory = false,
-                retention = if (scan != null && entryId == null) Retention.NEW_PRODUCT else Retention.DIARY_ONLY,
+                revisionChoice = null,
                 origin = "SCAN_OR_MANUAL", details = if (m.detailsDirty) m.details else ProductDetails(), undo = previous)
             else -> {
                 val candidate = state.value.matching.inspected ?: return
                 val r = candidate.revision
                 m.copy(dirty = emptySet(), association = r, fromHistory = candidate.historyEntryUuid != null,
-                    retention = if (candidate.historyEntryUuid == null) Retention.REUSE else Retention.DIARY_ONLY,
+                    revisionChoice = null,
                     details = if (m.detailsDirty) m.details else ProductDetails(r.brand.orEmpty(), r.manufacturer.orEmpty(), r.retailer.orEmpty(),
                         r.deliveryService.orEmpty(), r.packageMassHundredths?.hundredthsText().orEmpty()),
                     origin = if (candidate.historyEntryUuid == null) "CATALOG_SUBSTITUTION" else "HISTORY_SUBSTITUTION", undo = previous)
@@ -386,27 +380,17 @@ class EditorViewModel @AssistedInject constructor(
     }
     fun setRetention(retention: Retention) {
         if (state.value.busy) return
-        val m = state.value.matching.memory
-        rememberMatch(if (state.value.matching.unavailable && retention == Retention.NEW_PRODUCT)
-            m.copy(retention = retention, association = null, fromHistory = false) else m.copy(retention = retention))
-        if (retention == Retention.NEW_PRODUCT) mutableState.update { it.copy(matching = it.matching.copy(unavailable = false)) }
+        val matching = state.value.matching
+        if (matching.memory.association == null || matching.memory.fromHistory || matching.unavailable) return
+        require(retention == Retention.NEW_REVISION || retention == Retention.NEW_PRODUCT || retention == Retention.DIARY_ONLY)
+        rememberMatch(matching.memory.copy(revisionChoice = retention))
     }
-    fun effectiveRetention(): Retention = state.value.matching.memory.effectiveRetention(state.value.draft, state.value.matching.unavailable)
-    fun keepSeparateProduct() {
-        mutableState.update { it.copy(matching = it.matching.copy(duplicates = emptyList())) }
-        saveWithDuplicateChoice(true)
+
+    internal fun effectiveRetention(): Retention {
+        val matching = state.value.matching
+        return matching.memory.effectiveRetention(state.value.draft, matching.unavailable, scan != null && entryId == null)
     }
-    fun saveDiaryOnly() {
-        setRetention(Retention.DIARY_ONLY)
-        mutableState.update { it.copy(matching = it.matching.copy(duplicates = emptyList())) }
-        saveWithDuplicateChoice(true)
-    }
-    fun reuseDuplicate(key: String) {
-        val c = state.value.matching.duplicates.firstOrNull { it.key == key } ?: return
-        rememberMatch(state.value.matching.memory.copy(association = c.revision, fromHistory = false, retention = Retention.REUSE))
-        mutableState.update { it.copy(matching = it.matching.copy(duplicates = emptyList())) }
-        saveWithDuplicateChoice(true)
-    }
+
     private fun fieldOrigins(): String {
         val memory = state.value.matching.memory
         val evidence = scan?.matchEvidence(recognition ?: scan.recognition)
@@ -421,15 +405,6 @@ class EditorViewModel @AssistedInject constructor(
             field.name to kotlinx.serialization.json.JsonPrimitive(origin)
         }).toString()
     }
-    private fun proposedRevision(entry: DiaryEntry) = ProductRevision(reservedUuid("revisionUuid"), reservedUuid("productUuid"),
-        name = entry.name, energy = entry.per100g.energyKcalHundredths, protein = entry.per100g.proteinGramsHundredths,
-        fat = entry.per100g.fatGramsHundredths, carbs = entry.per100g.carbsGramsHundredths, savedAtMillis = entry.createdAtMillis,
-        brand = state.value.matching.memory.details.brand.trim().ifBlank { null },
-        manufacturer = state.value.matching.memory.details.manufacturer.trim().ifBlank { null },
-        retailer = state.value.matching.memory.details.retailer.trim().ifBlank { null },
-        deliveryService = state.value.matching.memory.details.deliveryService.trim().ifBlank { null },
-        packageMassHundredths = state.value.matching.memory.details.packageGrams.replace(',', '.').toBigDecimalOrNull()?.let {
-            runCatching { it.movePointRight(2).longValueExact() }.getOrNull() })
     fun archiveInspected() {
         val r = state.value.matching.inspected?.takeIf { it.historyEntryUuid == null }?.revision ?: return
         manageProduct { catalog?.archive(r.productId) }

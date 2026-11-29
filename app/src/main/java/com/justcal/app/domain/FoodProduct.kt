@@ -27,7 +27,7 @@ data class ProductRevision(
 @Serializable
 data class EntryProductLink(val entryId: String, val revisionId: String, val provenance: String)
 
-enum class Retention { DIARY_ONLY, REUSE, NEW_PRODUCT, NEW_REVISION }
+enum class Retention { DIARY_ONLY, REUSE, NEW_PRODUCT, NEW_REVISION, AUTO_PACKAGE }
 data class CatalogSave(
     val entryUuid: String, val productUuid: String, val revisionUuid: String,
     val retention: Retention, val selectedRevision: String? = null,
@@ -44,6 +44,7 @@ data class ProductDetails(
 data class FoodCandidate(
     val key: String, val revision: ProductRevision, val historyEntryUuid: String? = null,
     val historyCount: Int = 0, val lastDay: Long? = null, val match: FoodMatch? = null,
+    val sharedRevisionId: String? = null,
 )
 data class FoodSearchResult(val candidates: List<FoodCandidate>, val indexing: Boolean, val truncated: Boolean,
     val retrievalMillis: Double = 0.0, val scoringMillis: Double = 0.0)
@@ -54,7 +55,6 @@ interface FoodCatalogRepository {
     suspend fun candidate(key: String): FoodCandidate?
     suspend fun revisions(productId: String, offset: Int): List<FoodCandidate>
     suspend fun save(entry: DiaryEntry, request: CatalogSave): Long
-    suspend fun duplicates(revision: ProductRevision): List<FoodCandidate>
     suspend fun archive(productId: String)
     suspend fun forget(productId: String)
 }

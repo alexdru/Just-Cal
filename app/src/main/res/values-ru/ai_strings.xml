@@ -51,4 +51,5 @@
     <string name="ai_package_assistance_missing">Подключить помощь с БЖУ</string>
     <string name="ai_package_model_processing">Дополняем БЖУ…</string>
     <string name="ai_package_with_model">OCR + %1$s</string>
+    <string name="ai_package_macros_only">Недостающие БЖУ упаковки</string>
 </resources>

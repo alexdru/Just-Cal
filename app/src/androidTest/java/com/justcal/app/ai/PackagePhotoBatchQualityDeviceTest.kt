@@ -24,7 +24,10 @@ class PackagePhotoBatchQualityDeviceTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val external = requireNotNull(context.getExternalFilesDir(null))
         val root = File(external, "package-batch-results/$runId")
-        val reference = read(File(external, "package-batch-reference.json"))
+        val referenceName = args.getString("batchReference") ?: "package-batch-reference.json"
+        require(referenceName.matches(Regex("[A-Za-z0-9-]+[.]json")))
+        val reference = read(File(external, referenceName))
+        val subset = args.getString("batchCases")?.split(',')?.toSet()
         val references = reference.getValue("cases").jsonArray.map { it.jsonObject }
         require(references.isNotEmpty())
         require(reference.getValue("fieldOrder") == JsonArray(FIELDS.map(::JsonPrimitive)))
@@ -34,8 +37,11 @@ class PackagePhotoBatchQualityDeviceTest {
             it.isFile && (it.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp"))
         }.map { it.relativeTo(fixtures).invariantSeparatorsPath }.toSet()
         val reviewed = references.mapTo(mutableSetOf()) { it.getValue("fixture").jsonPrimitive.content }
-        require((reviewed.size == references.size) && (reviewed == supplied)) {
-            "Reference must cover the exact current photo inbox; do not silently score a subset"
+        require(reviewed.size == references.size)
+        if (subset == null) {
+            require(reviewed == supplied) { "Reference must cover the exact current photo inbox" }
+        } else {
+            require(reviewed == subset && supplied.containsAll(subset)) { "Reference must cover the declared subset" }
         }
         val variants = (args.getString("batchVariants") ?: "ocr,gemma4-e2b,paddleocr-vl16").split(',')
         val catalog = ModelCatalog(context)
@@ -176,7 +182,7 @@ class PackagePhotoBatchQualityDeviceTest {
                 (unique.getValue("wrongFields").jsonPrimitive.int == 0) &&
                 (unique.getValue("inventedAbsentFields").jsonPrimitive.int == 0) &&
                 (unique.getValue("unsafeNutritionBasisPhotos").jsonPrimitive.int == 0)
-            val candidateGate = numericalMinimum &&
+            val candidateGate = subset == null && numericalMinimum &&
                 (unique.getValue("removedCorrectOcrFields").jsonPrimitive.int == 0) &&
                 independent.all { it.getValue("currentPackageTaskContract").jsonPrimitive.boolean }
             buildJsonObject {
@@ -191,6 +197,7 @@ class PackagePhotoBatchQualityDeviceTest {
         val report = buildJsonObject {
             put("schemaVersion", 1)
             put("runId", runId)
+            put("fullInbox", subset == null)
             put("method", "Exact BigDecimal comparison against visible print. OCR uses its editor; Paddle uses the actual hybrid only where the production router would request a reliable crop; complete OCR, no crop and failures retain baseline; Gemma crop/full rows score standalone JSON. The separate gemma4-e2b-macros row replays those exact native responses through the production missing-macro consumer; energy, name, mass and existing OCR fields cannot change. Correct OCR fields removed by a candidate also prevent recommendation.")
             put("fieldOrder", reference.getValue("fieldOrder"))
             put("variants", JsonArray(summaries))
@@ -206,7 +213,7 @@ class PackagePhotoBatchQualityDeviceTest {
                 put("cropProfileVersion", LabelImageCropper.PROFILE_VERSION)
                 put("consumerAppVersion", com.justcal.app.BuildConfig.VERSION_NAME)
                 put("prompt", PackageMacroAssistance.PROMPT)
-                put("method", "Replay of all 27 saved real native responses through the exact production macro-only consumer. No new inference is claimed for this replay. Separate fresh production-flow tests verify router/editor integration.")
+                put("method", "Replay of the reviewed real native responses through the exact production macro-only consumer. No new inference is claimed for this replay. Separate fresh production-flow tests verify router/editor integration.")
                 put("gatePassed", quality.getValue("packageCandidateGatePassed"))
                 put("quality", quality)
             }

@@ -17,15 +17,11 @@
     <string name="match_history_selected">Values copied from diary; identity is not confirmed.</string>
     <string name="match_conflicting">Conflicting information</string>
     <string name="match_insufficient">Insufficient evidence</string>
-    <string name="match_nutrition_summary">kcal / P / F / C per 100 g: %1$s</string>
     <string name="match_basis_unknown">Nutrition basis is unknown or unsupported; numbers cannot be compared</string>
     <string name="match_fills_missing">The saved product can fill this missing value.</string>
     <string name="match_difference">Difference: %1$s %2$s</string>
-    <string name="match_reusing_product">This entry will reuse the selected saved product.</string>
     <string name="match_changes_diary_only">Your edits currently affect this diary entry only.</string>
     <string name="match_reuse_options">Save these changes for reuse…</string>
-    <string name="match_promote">Remember this as a product</string>
-    <string name="match_remember">Remember for reuse</string>
     <string name="match_new_version">Save as new version</string>
     <string name="match_different_product">Different product</string>
     <string name="match_details">Product details</string>
@@ -38,10 +34,6 @@
     <string name="match_archive">Archive product</string>
     <string name="match_forget">Forget product</string>
     <string name="match_forget_warning">Delete this product, its versions and links? Diary entries and their nutrition will remain.</string>
-    <string name="match_duplicate_title">A saved product already has these values</string>
-    <string name="match_duplicates">Similar saved values exist. Choose how to retain this food.</string>
-    <string name="match_reuse_product">Reuse saved product: %1$s</string>
-    <string name="match_keep_separate">Keep separate</string>
     <string name="match_diary_only">Save diary only</string>
     <string name="match_replace_title">Replace your edits?</string>
     <string name="match_replace_question">Replace your edited name or nutrition? Amount eaten and date will stay the same.</string>
@@ -51,4 +43,8 @@
     <string name="backup_graph_counts">Products: %1$d · versions: %2$d · links: %3$d</string>
     <string name="backup_graph_result">Products — added/skipped/conflicts: %1$s\nVersions: %2$s\nLinks: %3$s</string>
     <string name="backup_scope_full">Replacement includes the diary, all products, versions and links. Recovery contains the complete previous graph.</string>
+    <string name="match_invalid_value">Invalid value (%1$s)</string>
+    <string name="match_compare">Compare with current values</string>
+    <string name="match_per_100g">Per 100 g</string>
+    <string name="match_macros_compact">P %1$s · F %2$s · C %3$s</string>
 </resources>

@@ -2,6 +2,7 @@ package com.justcal.app.ui
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -9,7 +10,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -72,10 +75,10 @@ class FoodMatchingFlowTest {
             "revision",
             "product",
             name = "Ванильный йогурт с миндалём",
-            energy = 12000,
-            protein = 400,
-            fat = 500,
-            carbs = 1800,
+            energy = 19680,
+            protein = 970,
+            fat = 880,
+            carbs = 1970,
             savedAtMillis = 1,
         )
         val candidate = FoodCandidate(
@@ -89,15 +92,21 @@ class FoodMatchingFlowTest {
                 setOf(FoodMatchReason.MISSING_NUTRITION),
             ),
         )
-        val state = EditorState(
-            draft = FoodDraft(revision.name, "120", "4", "", "", "200"),
+        val history = FoodCandidate(
+            "H:history",
+            revision.copy(id = "history", name = "Бургеры с куриной котлетой",
+                energy = 28370, protein = 1310, fat = 1450, carbs = 2520),
+            historyEntryUuid = "history-entry",
+        )
+        var state by mutableStateOf(EditorState(
+            draft = FoodDraft(revision.name, "196.8", "9,70", "", "", "200"),
             matching = FoodMatchingState(
                 memory = MatchMemory(inspectedKey = candidate.key),
-                candidates = listOf(candidate),
-                inspected = candidate,
-                comparisonOpen = true,
+                candidates = listOf(candidate, history),
             ),
-        )
+        ))
+        var directUses = 0
+        var inspections = 0
         val scan = PackageScanPrefill(
             ParsedNutritionLabel(
                 name = LabelValue(revision.name, 1f, "fixture"),
@@ -116,7 +125,7 @@ class FoodMatchingFlowTest {
                 LocalDensity provides Density(LocalDensity.current.density, scale),
             ) {
                 JustCalTheme(darkTheme = dark) {
-                    Box(Modifier.width(320.dp)) {
+                    Box(Modifier.fillMaxWidth()) {
                         EditorScreen(
                             state = state,
                             editing = false,
@@ -126,14 +135,34 @@ class FoodMatchingFlowTest {
                             onBack = {},
                             onRetry = {},
                             scan = scan,
+                            onInspectMatch = {
+                                inspections++
+                                state = state.copy(matching = state.matching.copy(inspected = candidate, comparisonOpen = true))
+                            },
+                            onSelectMatch = {
+                                directUses++
+                                assertEquals(candidate.key, it)
+                            },
                         )
                     }
                 }
             }
         }
-        compose.onNodeWithText(localized.getString(R.string.match_use))
-            .performScrollTo()
-            .assertIsDisplayed()
+        compose.onNodeWithText(localized.getString(R.string.match_history_short), substring = true).assertExists()
+        screenshot("saved-foods-$language-$scale")
+        compose.onAllNodesWithText(localized.getString(R.string.match_use)).onFirst()
+            .performScrollTo().performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals(1, directUses)
+            assertEquals(0, inspections)
+        }
+        compose.onNode(hasText(revision.name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performScrollTo().performTouchInput { click(androidx.compose.ui.geometry.Offset(centerX, 12f)) }
+        compose.onNodeWithText(localized.getString(R.string.match_nutrition_comparison)).assertExists()
+        compose.runOnIdle {
+            assertEquals(1, directUses)
+            assertEquals(1, inspections)
+        }
         screenshot("comparison-$language-$scale")
     }
 
@@ -203,7 +232,6 @@ class FoodMatchingFlowTest {
                                 onMatchAction = vm::matchingAction,
                                 onInspectMatch = vm::inspectMatch,
                                 onSelectMatch = vm::selectMatch,
-                                onReuseMatch = vm::reuseDuplicate,
                                 onRetention = vm::setRetention,
                                 onProductDetails = vm::changeProductDetails,
                             )

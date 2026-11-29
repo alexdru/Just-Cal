@@ -14,7 +14,7 @@ import com.justcal.app.domain.FoodField
 import com.justcal.app.domain.FoodMatchEvidence
 import com.justcal.app.domain.MatchNutritionBasis
 import com.justcal.app.domain.ProductRevision
-import com.justcal.app.domain.hundredthsText
+import com.justcal.app.domain.FoodValidator
 import com.justcal.app.ui.theme.CalSpacing
 
 @Composable
@@ -23,6 +23,7 @@ fun FoodComparison(
     scan: FoodMatchEvidence?,
     saved: ProductRevision,
 ) {
+    val comparable = scan == null || scan.basis == MatchNutritionBasis.PER_100_G
     Column(verticalArrangement = Arrangement.spacedBy(CalSpacing.related)) {
         Text(
             stringResource(R.string.match_nutrition_comparison),
@@ -66,23 +67,23 @@ fun FoodComparison(
                         else -> error("Unexpected comparison field")
                     }
                     val unit = stringResource(if (field == FoodField.ENERGY) R.string.kcal else R.string.grams)
-                    val currentText = currentDraft.value(field).trim().ifBlank {
-                        stringResource(R.string.match_missing)
+                    val input = currentDraft.value(field)
+                    val current = FoodValidator.nutritionHundredths(input)
+                    val savedValue = savedValues[index]
+                    val currentText = when {
+                        current != null -> nutritionText(current) + " " + unit
+                        input.isBlank() -> stringResource(R.string.match_missing)
+                        else -> stringResource(R.string.match_invalid_value, input)
                     }
-                    val savedText = nutritionText(
-                        savedValues[index].hundredthsText().toBigDecimal(),
-                        2,
-                    ) + " " + unit
-                    val currentNumber = currentDraft.value(field).trim().replace(',', '.').toBigDecimalOrNull()
-                    val savedNumber = savedValues[index].hundredthsText().toBigDecimal()
-                    val differs = currentNumber != null && currentNumber != savedNumber
-                    val missing = currentNumber == null
+                    val savedText = nutritionText(savedValue) + " " + unit
+                    val delta = if (comparable && current != null) savedValue - current else 0L
+                    val fillsMissing = comparable && input.isBlank()
                     Column(verticalArrangement = Arrangement.spacedBy(CalSpacing.micro)) {
                         if (table) {
                             Row(horizontalArrangement = Arrangement.spacedBy(CalSpacing.small)) {
                                 Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    if (missing) currentText else "$currentText $unit",
+                                    currentText,
                                     Modifier.weight(1f),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
@@ -92,7 +93,7 @@ fun FoodComparison(
                             Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
                             CalValueRow(
                                 stringResource(R.string.match_column_current),
-                                if (missing) currentText else "$currentText $unit",
+                                currentText,
                                 stacked = true,
                             )
                             CalValueRow(
@@ -101,14 +102,13 @@ fun FoodComparison(
                                 stacked = true,
                             )
                         }
-                        if (missing || differs) {
-                            val note = if (missing) {
+                        if (fillsMissing || delta != 0L) {
+                            val note = if (fillsMissing) {
                                 stringResource(R.string.match_fills_missing)
                             } else {
-                                val delta = savedNumber - currentNumber
                                 stringResource(
                                     R.string.match_difference,
-                                    (if (delta.signum() > 0) "+" else "") + nutritionText(delta, 2),
+                                    (if (delta > 0L) "+" else "") + nutritionText(delta),
                                     unit,
                                 )
                             }
@@ -123,8 +123,7 @@ fun FoodComparison(
             }
         }
 
-        val comparable = scan?.basis == MatchNutritionBasis.PER_100_G
-        if (!comparable && scan != null) {
+        if (!comparable) {
             Text(
                 stringResource(R.string.match_basis_unknown),
                 style = MaterialTheme.typography.bodySmall,

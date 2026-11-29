@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,7 +36,7 @@ fun HistoryScreen(state: HistoryState, onDay: (Long) -> Unit, onRetry: () -> Uni
         bottomBar = bottomBar,
     ) { padding ->
         LazyColumn(Modifier.padding(start = padding.calculateStartPadding(direction), end = padding.calculateEndPadding(direction))
-                .calContent().consumeWindowInsets(padding),
+                .calContent().consumeWindowInsets(padding).testTag("history_list"),
             contentPadding = PaddingValues(CalSpacing.page, padding.calculateTopPadding() + 16.dp,
                 CalSpacing.page, padding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp)) {

@@ -24,7 +24,7 @@ class FoodMatchingDemoTest {
     }
     @Test fun chooserOpensUnifiedEditorAndSaveStaysInDisposableSession() {
         activate(R.string.match_demo_partial)
-        compose.waitUntil(10000) { compose.onAllNodesWithText(label(R.string.match_use)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10000) { compose.onAllNodesWithText(label(R.string.match_use)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         val saveBounds = compose.onNodeWithText(label(R.string.save_food)).fetchSemanticsNode().boundsInRoot
         val screenCenter = compose.activity.resources.displayMetrics.heightPixels / 2f
         assertTrue("The pinned Save action must stay below the content viewport center", saveBounds.top > screenCenter)
@@ -35,22 +35,25 @@ class FoodMatchingDemoTest {
             .performScrollTo().performTextReplacement("37.51")
         compose.onNode(hasText(label(R.string.amount)) and hasSetTextAction()).assertTextContains("37.51")
         compose.onNodeWithText(label(R.string.save_food)).performSemanticsAction(SemanticsActions.OnClick) { it() }
-        compose.waitUntil(10000) { compose.onAllNodesWithText(label(R.string.match_demo_saved)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10000) { compose.onAllNodesWithText(label(R.string.match_demo_saved)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         activate(R.string.match_demo_back)
-        compose.waitUntil(5000) { compose.onAllNodesWithText(label(R.string.match_demo_conflict)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5000) { compose.onAllNodesWithText(label(R.string.match_demo_conflict)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         activate(R.string.match_demo_conflict)
-        compose.waitUntil(10000) { compose.onAllNodesWithText(label(R.string.match_use)).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(hasText(label(R.string.match_conflicting), substring = true)).assertExists()
+        compose.waitUntil(10000) { compose.onAllNodesWithText(label(R.string.match_use)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+        compose.waitUntil(10000) {
+            compose.onAllNodes(hasText(label(R.string.match_conflicting), substring = true))
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
     }
     @Test fun unifiedEditorAndManualDraftSurviveActivityRecreation() {
         val scenario = androidx.test.core.app.ActivityScenario.launch<FoodMatchingDemoActivity>(
             android.content.Intent(compose.activity, FoodMatchingDemoActivity::class.java).putExtra("scenario", 3))
         try {
-            compose.waitUntil(10000) { compose.onAllNodesWithText(label(R.string.save_food)).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(10000) { compose.onAllNodesWithText(label(R.string.save_food)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
             compose.onNode(hasText(label(R.string.energy)) and hasSetTextAction()).assertTextContains("222")
             compose.onNode(hasText(label(R.string.amount)) and hasSetTextAction()).assertTextContains("37,51")
             scenario.recreate()
-            compose.waitUntil(10000) { compose.onAllNodesWithText(label(R.string.save_food)).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(10000) { compose.onAllNodesWithText(label(R.string.save_food)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
                 compose.onNode(hasText(label(R.string.energy)) and hasSetTextAction()).assertTextContains("222")
             compose.onNode(hasText(label(R.string.amount)) and hasSetTextAction()).assertTextContains("37,51")
         } finally { scenario.close() }

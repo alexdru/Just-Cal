@@ -64,7 +64,10 @@ default recognition model/color assumptions and its unrelated demo app.
   CPU arenas are disabled to avoid retained buffers for dynamic line widths.
 - Existing ImagePreprocessor applies all EXIF rotation/reflection and sRGB software
   decoding, bounded to 12 MP / 4096 px; content URIs are copied privately.
-  Review uses its smaller independent preview budget.
+  Review uses its smaller independent preview budget. Clockwise quarter turns compose
+  with the normalized EXIF orientation at decode time. Preview, OCR, nutrition crop,
+  model input and diagnostic attachments share the chosen orientation. Rotation
+  preserves the private source and survives recreation and visits to AI Models.
 - Detection scales to at most 1600 px with dimensions divisible by 32. BGR channels
   are divided by 255 and normalized by ImageNet mean/std in CHW format.
   DB threshold 0.3, box threshold 0.55, unclip 1.5; recognition is bounded to 384 lines.
@@ -97,7 +100,8 @@ sections terminate nutrition extraction. Conflicting candidates stay missing.
 Declared kcal take priority over kJ. kJ-only energy uses exact BigDecimal division
 by **4.184**, rounded HALF_UP to two places. No language model performs arithmetic.
 Only values with confidence ≥ 0.8 and supported basis fill the editor; header
-confidence participates in nutrition confidence. Raw text remains available.
+confidence participates in nutrition confidence. OCR Diagnostics retains raw text,
+confidence, stage timings and field provenance.
 OCR probability does not prove factual correctness. Product names use title
 geometry and, for short categories, the explicit culinary product descriptor.
 

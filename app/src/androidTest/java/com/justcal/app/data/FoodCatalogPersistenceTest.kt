@@ -98,6 +98,37 @@ class FoodCatalogPersistenceTest {
             assertEquals(2, db.foodCatalogDao().products().size)
         }
     }
+    @Test fun automaticPackageRetentionNeverMergesAmbiguousNamesAndEverySaveIndexesHistory() = runBlocking {
+        Room.inMemoryDatabaseBuilder(context, DiaryDatabase::class.java).build().use { db ->
+            val catalog = RoomFoodCatalogRepository(db)
+            val first = request(Retention.AUTO_PACKAGE).copy(provenance = "SCAN_ACCEPTED")
+            val id = catalog.save(entry(), first)
+            assertEquals(id, catalog.save(entry(), first))
+
+            val second = request(Retention.AUTO_PACKAGE).copy(provenance = "SCAN_ACCEPTED")
+            val variant = entry("VANILLA almond yogurt").copy(
+                per100g = NutritionPer100g(12001, 401, 500, 1800), eatenGramsHundredths = 100,
+            )
+            val variantId = catalog.save(variant, second)
+            assertEquals(variantId, catalog.save(variant, second))
+            assertNull(db.foodCatalogDao().entryLink(second.entryUuid))
+
+            val reuse = request(Retention.REUSE).copy(selectedRevision = first.revisionUuid)
+            val reused = catalog.save(entry().copy(eatenGramsHundredths = 5000), reuse)
+            assertEquals(first.revisionUuid, db.foodCatalogDao().entryLink(reuse.entryUuid)?.revisionId)
+            assertEquals(5000L, db.diaryDao().get(reused)?.eatenGramsHundredths)
+            assertEquals(3751L, db.diaryDao().get(id)?.eatenGramsHundredths)
+            assertEquals(1, db.foodCatalogDao().products().size)
+            assertEquals(1, db.foodCatalogDao().allRevisions().size)
+            assertNull(db.foodCatalogDao().revision(first.revisionUuid)?.packageMassHundredths)
+
+            val history = catalog.search(FoodMatchEvidence("Vanilla almond yogurt")).candidates
+                .filter { it.historyEntryUuid != null }
+            assertEquals(3, history.sumOf { it.historyCount })
+            assertEquals(setOf(12000L, 12001L), history.map { it.revision.energy }.toSet())
+        }
+    }
+
     @Test fun historyBuildIsBoundedAndRestartable() = runBlocking {
         Room.inMemoryDatabaseBuilder(context, DiaryDatabase::class.java).build().use { db ->
             repeat(205) { RoomDiaryRepository(db.diaryDao()).save(entry("History almond " + it)) }

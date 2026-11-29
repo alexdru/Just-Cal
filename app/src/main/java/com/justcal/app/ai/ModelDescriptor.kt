@@ -2,7 +2,7 @@ package com.justcal.app.ai
 
 import kotlinx.serialization.Serializable
 
-const val AI_RUNTIME_VERSION = "0.18.1"
+val AI_RUNTIME_VERSION: String = com.justcal.app.BuildConfig.LITERT_LM_VERSION
 
 @Serializable
 enum class ModelTaskProfile { GENERAL_VISION, LABEL_TRANSCRIPTION, CUSTOM }

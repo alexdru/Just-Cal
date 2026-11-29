@@ -100,6 +100,15 @@ class CameraFlowTest {
             compose.onNodeWithText(label(R.string.mode_meal)).assertExists()
             compose.onNodeWithText(medium).assertExists()
             if (cycle == 0) {
+                val bytesBefore = captured.length()
+                repeat(4) {
+                    compose.onNodeWithTag("rotate_photo").performTouchInput { click() }
+                    compose.waitUntil(10000) {
+                        compose.onAllNodes(hasText(label(R.string.use_photo)) and isEnabled())
+                            .fetchSemanticsNodes().isNotEmpty()
+                    }
+                }
+                org.junit.Assert.assertEquals(bytesBefore, captured.length())
                 compose.activityRule.scenario.recreate()
                 compose.waitUntil(10000) {
                     compose.onAllNodes(hasText(label(R.string.use_photo)) and isEnabled()).fetchSemanticsNodes().isNotEmpty()

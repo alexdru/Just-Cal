@@ -39,19 +39,19 @@ fun PhotoReviewScreen(
     image: PreparedImage, images: ImagePreprocessor,
     onReplace: () -> Unit, onBack: () -> Unit,
     packageState: PackageReviewState = PackageReviewState(), onRecognize: () -> Unit = {}, onManual: () -> Unit = {},
-    onModels: () -> Unit = {},
+    onModels: () -> Unit = {}, onRotate: () -> Unit = {},
     packageModel: PackageAssistanceModel = PackageAssistanceModel(),
     packageAssistanceEnabled: Boolean = true, onPackageAssistance: (Boolean) -> Unit = {},
 ) {
-    var bitmap by remember(image.uri) { mutableStateOf<Bitmap?>(null) }
-    var failed by remember(image.uri) { mutableStateOf(false) }
-    LaunchedEffect(image.uri) {
+    var bitmap by remember(image) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(image) { mutableStateOf(false) }
+    LaunchedEffect(image) {
         try {
             bitmap = images.decode(image, preview = true)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { failed = true }
     }
-    DisposableEffect(image.uri) { onDispose { bitmap?.recycle() } }
+    DisposableEffect(image) { onDispose { bitmap?.recycle() } }
     val isPackage = image.request.mode == ScanMode.PACKAGE
     val modelName = packageModel.name
     val assistance = packageAssistanceEnabled && modelName != null
@@ -68,6 +68,11 @@ fun PhotoReviewScreen(
                     Text(stringResource(image.request.mode.label()), style = MaterialTheme.typography.titleLarge)
                     Text(date, style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }, actions = {
+                if (!packageState.busy) IconButton(onClick = onRotate, enabled = !failed,
+                    modifier = Modifier.testTag("rotate_photo")) {
+                    CalIcon(R.drawable.ic_rotate_right, stringResource(R.string.rotate_photo))
                 }
             })
         },
