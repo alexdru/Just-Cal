@@ -20,7 +20,6 @@ import com.justcal.app.domain.Retention
 import com.justcal.app.ui.theme.CalMotion
 import com.justcal.app.ui.theme.CalSpacing
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FoodMatchSuggestions(
     state: EditorState,

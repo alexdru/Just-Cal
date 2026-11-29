@@ -89,7 +89,6 @@ fun LocalAiLabScreen(viewModel: LocalAiLabViewModel, onBack: () -> Unit, onModel
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LabFormScreen(
     state: AiLabState, imageState: ImageInputState, prompt: String, structured: Boolean,

@@ -3,3 +3,6 @@
 # Required ORT rule: https://onnxruntime.ai/docs/build/android.html#note-proguard-rules-for-r8-minimization-android-app-builds-to-work
 -keep class ai.onnxruntime.** { *; }
 -keep class org.opencv.core.CvException { public <init>(java.lang.String); }
+
+# Guava uses this optional annotation for Objective-C translation.
+-dontwarn com.google.j2objc.annotations.RetainedWith

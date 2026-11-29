@@ -144,9 +144,11 @@ The launcher captures today or the viewed day and retains it through acquisition
 [DESIGN.md](../DESIGN.md) owns visual tokens and behavior. Theme.kt supplies branded/
 dynamic semantic palettes, spacing, widths and shapes; Typography.kt owns Roboto Flex;
 CalMotion supplies shared spatial/effects roles. Expressive components and GroupedList
-supply connected rows with surface gaps. Material3 is pinned independently of the BOM
-in [libs.versions.toml](../gradle/libs.versions.toml). The Wrapper is pinned to Gradle
-9.8.0 with JetBrains daemon JVM 25 criteria; application Java/Kotlin target remains 17.
+supply connected rows with surface gaps. The stable Compose BOM in
+[libs.versions.toml](../gradle/libs.versions.toml) aligns Material 3 and Compose.
+The [Gradle Wrapper](../gradle/wrapper/gradle-wrapper.properties) uses
+[JetBrains daemon JVM 25 criteria](../gradle/gradle-daemon-jvm.properties).
+Application Java/Kotlin bytecode targets Java 17.
 
 Floating navigation is centered/content-sized with a separate FAB above/right.
 The transparent host measures content clearance, retaining the FAB row in Settings.

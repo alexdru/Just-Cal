@@ -107,7 +107,8 @@ class OcrDiagnosticsInteractionTest {
             }
         }
         compose.onNodeWithText(label(R.string.diag_history)).performClick()
-        compose.onNodeWithTag("diagnostics_page_1").performScrollToNode(hasText("Scan19"))
+        // The list has a filter row before the scans and scrolls behind the report actions.
+        compose.onNodeWithTag("diagnostics_page_1").performScrollToIndex(scans.size)
         val last = compose.onNode(hasText("Scan19") and hasClickAction()).fetchSemanticsNode().boundsInRoot
         val host = compose.onNodeWithTag("diagnostics_actions").fetchSemanticsNode().boundsInRoot
         val pager = compose.onNodeWithTag("diagnostics_pager").fetchSemanticsNode().boundsInRoot

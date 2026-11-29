@@ -47,7 +47,7 @@ is uploaded. GitHub/model hosts receive normal connection metadata, including IP
 
 Open in Android Studio with its bundled JDK, or use JDK 17. The project uses one
 app module, Kotlin, Compose Material 3 Expressive, Navigation 3, Room and Hilt.
-Install SDK `platforms;android-37.0` and build tools 36.0.0, then run the Wrapper:
+Install SDK `platforms;android-37.2` and build tools 36.0.0, then run the Wrapper:
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug

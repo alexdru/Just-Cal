@@ -78,7 +78,6 @@ private fun MacroValue(label: String, value: AnnotatedString) {
 fun Modifier.calContent(maxWidth: Dp = CalLayout.diaryWidth): Modifier =
     fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = maxWidth).fillMaxWidth()
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalTopBar(title: @Composable () -> Unit, onBack: (() -> Unit)? = null,
     maxWidth: Dp = CalLayout.diaryWidth) {

@@ -133,7 +133,8 @@ components:
 
 # Just Cal design system
 
-Modern Material 3 Expressive is the approved consumer direction. Compose Material3 targets `1.5.0-beta01` or a newer beta/stable release; the current explicit dependency is `1.5.0-beta02` (see `gradle/libs.versions.toml`). The stable Compose BOM remains independent. Preserve the evergreen/lime
+Modern Material 3 Expressive is the approved consumer direction. The stable Compose BOM
+in `gradle/libs.versions.toml` supplies Material 3. Preserve the evergreen/lime
 leaf identity, warm neutral canvas, dominant calorie number, quiet macro strip and floating
 navigation. Motion gives changes spatial meaning and makes controls feel immediate.
 Composition, useful information and native interactions take priority over decoration.

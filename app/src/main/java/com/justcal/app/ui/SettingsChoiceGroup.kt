@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.justcal.app.ui.theme.CalSpacing
 
 /**
- * Connected single-select group, following the 1.5.0-beta01 AndroidX sample.
+ * Connected single-select group.
  * FlowRow keeps every choice visible at narrow widths and larger font sizes.
  * Selecting the current option cannot clear a required preference.
  */

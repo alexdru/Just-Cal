@@ -16,7 +16,7 @@ The workflow validates the chosen clean commit before creating its tag. It accep
 
 Android CI runs for pull requests to `master` and pushes to `master`, the current default branch. It uses Ubuntu 24.04, Temurin JDK 17, the Gradle Wrapper and Gradle dependency caching. It runs release-tooling regression checks, unit tests, debug lint and debug assembly. Only successful default-branch pushes upload an Actions artifact named `Just-Cal-debug-vVERSION-COMMIT`, retained for 14 days. Debug artifacts are never GitHub Releases.
 
-Both workflows provision command-line tools, `platform-tools`, `platforms;android-37.0` and `build-tools;36.0.0` with `android-actions/setup-android`. SDK package IDs and Gradle API levels are distinct; use the configured minor-version package path. Build tools 36.0.0 are also used for artifact verification; AGP may install its required build tools after license acceptance.
+Both workflows provision command-line tools, `platform-tools`, `platforms;android-37.2` and `build-tools;36.0.0` with `android-actions/setup-android`. The Compose AARs require a minor API level newer than 37.0. The app compiles with API 37.2 and targets API 37. Build tools 36.0.0 are also used for artifact verification.
 
 To inspect the published SDK catalog yourself:
 

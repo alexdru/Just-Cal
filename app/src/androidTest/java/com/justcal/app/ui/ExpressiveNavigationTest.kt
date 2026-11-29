@@ -4,6 +4,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.justcal.app.MainActivity
 import com.justcal.app.R
@@ -43,10 +46,16 @@ class ExpressiveNavigationTest {
         tab(R.string.settings).assertIsSelected()
         val goal = compose.activity.getString(R.string.goal_field)
         compose.onNode(hasText(goal) and hasSetTextAction()).performTextReplacement("2345")
-        // IME Back is separate from top-level Back.
         compose.activityRule.scenario.recreate()
         compose.onNode(hasText(goal) and hasSetTextAction()).assertTextContains("2345")
-        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        val ime = WindowInsetsCompat.Type.ime()
+        compose.activityRule.scenario.onActivity { activity ->
+            val window = activity.window
+            WindowCompat.getInsetsController(window, window.decorView).hide(ime)
+        }
+        compose.waitUntil(5000) {
+            ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(ime) == false
+        }
         tab(R.string.home).performClick().assertIsSelected()
         tab(R.string.settings).performClick().assertIsSelected()
         compose.onNode(hasText(goal) and hasSetTextAction()).assertTextContains("2345")
@@ -77,13 +86,13 @@ class ExpressiveNavigationTest {
         val bottomBefore = tab(R.string.home).fetchSemanticsNode().boundsInRoot.bottom
         compose.onNode(hasText(compose.activity.getString(R.string.goal_field)) and hasSetTextAction())
             .performScrollTo().performClick()
-        val imeType = androidx.core.view.WindowInsetsCompat.Type.ime()
+        val imeType = WindowInsetsCompat.Type.ime()
         compose.waitUntil(5000) {
-            androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
+            ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
                 ?.isVisible(imeType) == true
         }
         val bottom = tab(R.string.home).fetchSemanticsNode().boundsInRoot.bottom
-        val ime = androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)!!.getInsets(imeType).bottom
+        val ime = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)!!.getInsets(imeType).bottom
         org.junit.Assert.assertEquals("The keyboard must not lift the navigation pill",
             bottomBefore, bottom, 1f)
         org.junit.Assert.assertTrue("The IME covers stationary navigation",
@@ -91,7 +100,7 @@ class ExpressiveNavigationTest {
         check(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
             .performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
         compose.waitUntil(5000) {
-            androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
+            ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
                 ?.isVisible(imeType) != true
         }
     }

@@ -1,12 +1,8 @@
-# v0.24.0
+# v0.24.1
 
-- Review scan values, saved-food suggestions and the final diary Save in one unified Food Editor.
+- Move the diary, editor and settings to stable Material 3 Expressive components.
   Evidence: THIS_COMMIT
-- Reuse a familiar product in one action, with optional comparison and one-step restore.
+- Update camera capture and its Compose viewfinder to CameraX 1.7.
   Evidence: THIS_COMMIT
-- Preserve manual corrections behind a focused overwrite confirmation and keep amount and date unchanged.
-  Evidence: THIS_COMMIT
-- Keep rare product versions, identity retention, archive and forget actions behind contextual controls.
-  Evidence: THIS_COMMIT
-- Export, merge, replace and recover the complete diary/catalog graph through backup format v2 only.
+- Update the Android libraries that manage diary navigation, screen state and predictive Back.
   Evidence: THIS_COMMIT

@@ -87,7 +87,7 @@ class PhotoPickerFlowTest {
             DiaryDatabase::class.java, "just-cal.db").build()
         fun entries() = kotlinx.coroutines.runBlocking { database.diaryDao().observeDay(date.toEpochDay()).first() }
         val baseline = entries().map { it.id }.toSet()
-        val uniqueName = "OCR flow " + UUID.randomUUID()
+        val uniqueName = "OCR " + UUID.randomUUID().toString().take(8)
         try {
             click(R.string.history)
             click(R.string.choose_day)

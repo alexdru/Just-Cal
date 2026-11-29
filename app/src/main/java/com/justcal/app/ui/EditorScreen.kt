@@ -44,7 +44,7 @@ import com.justcal.app.domain.*
 import com.justcal.app.ui.theme.CalSpacing
 import com.justcal.app.ui.theme.CalLayout
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CheckFoodScreen(
     state: EditorState, editing: Boolean, onChange: (FoodField, String) -> Unit,

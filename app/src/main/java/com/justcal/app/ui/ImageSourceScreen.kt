@@ -31,7 +31,6 @@ import com.justcal.app.camera.*
 import com.justcal.app.ui.theme.CalLayout
 import com.justcal.app.ui.theme.CalSpacing
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageSourceScreen(
     request: ScanRequest, source: ImageSource, state: ImageInputState, images: ImagePreprocessor,

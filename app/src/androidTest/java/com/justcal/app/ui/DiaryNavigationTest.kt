@@ -33,7 +33,7 @@ class DiaryNavigationTest {
 
     @Test fun bothDayPathsRetainTheirStackAndFabDateAndSupportCrud() {
         val date = LocalDate.now().withDayOfMonth(1)
-        val name = "Diary verification " + UUID.randomUUID()
+        val name = "Diary " + UUID.randomUUID().toString().take(8)
         val existing = Room.databaseBuilder(compose.activity.applicationContext, DiaryDatabase::class.java, "just-cal.db").build()
         val baseline = try {
             runBlocking { NutritionCalculator.total(existing.diaryDao().observeDay(date.toEpochDay()).first().map { it.toDomain() }) }
@@ -100,7 +100,7 @@ class DiaryNavigationTest {
     }
 
     @Test fun duplicateThenMoveKeepsDraftIdentityAndNavigation() {
-        val name = "Entry actions verification " + UUID.randomUUID()
+        val name = "Entry " + UUID.randomUUID().toString().take(8)
         val today = LocalDate.now()
         val destination = today.plusDays(1)
         val database = Room.databaseBuilder(compose.activity.applicationContext, DiaryDatabase::class.java, "just-cal.db").build()

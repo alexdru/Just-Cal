@@ -1,20 +1,21 @@
 [versions]
-agp = "9.5.0"
+agp = "9.5.3"
 kotlin = "2.4.21"
-ksp = "2.3.12"
-compose = "2026.09.00"
+ksp = "2.3.14"
+compose = "2026.11.01"
 activity = "1.13.0"
 appcompat = "1.8.0"
 core = "1.19.1"
-lifecycle = "2.11.0"
-navigation = "1.2.0"
+lifecycle = "2.11.1"
+navigation = "1.2.2"
+navigationEvent = "1.2.0"
 room = "2.8.5"
 hilt = "2.60.1"
 androidxHilt = "1.4.0"
 datastore = "1.3.0"
 coroutines = "1.11.0"
-serialization = "1.12.0"
-camerax = "1.6.2"
+serialization = "1.13.0"
+camerax = "1.7.0"
 litertlm = "0.18.1"
 # Pinned to the runtimes validated with the bundled OCR exports on Android 11.
 #noinspection NewerVersionAvailable
@@ -37,8 +38,7 @@ appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat"
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
-# Expressive APIs are pinned independently; retain the stable Compose BOM.
-material3 = { module = "androidx.compose.material3:material3", version = "1.5.0-beta02" }
+material3 = { module = "androidx.compose.material3:material3" }
 tooling = { module = "androidx.compose.ui:ui-tooling" }
 preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 ui-test = { module = "androidx.compose.ui:ui-test-junit4" }
@@ -48,6 +48,7 @@ lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-compose
 lifecycle-navigation = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
 navigation-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation" }
 navigation-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation" }
+navigation-event-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationEvent" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }

@@ -79,8 +79,13 @@ class CameraFlowTest {
                     compose.onAllNodes(hasContentDescription(label(R.string.capture_photo)) and isEnabled())
                         .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
                 }
-                compose.onNodeWithContentDescription(label(R.string.flash_off)).performClick()
-                compose.onNodeWithContentDescription(label(R.string.flash_on)).assertIsOn()
+                if (compose.onAllNodesWithContentDescription(label(R.string.flash_unavailable))
+                        .fetchSemanticsNodes().isNotEmpty()) {
+                    compose.onNodeWithContentDescription(label(R.string.flash_unavailable)).assertIsNotEnabled()
+                } else {
+                    compose.onNodeWithContentDescription(label(R.string.flash_off)).performClick()
+                    compose.onNodeWithContentDescription(label(R.string.flash_on)).assertIsOn()
+                }
             }
             val beforeCapture = cache.listFiles().orEmpty().map { it.name }.toSet()
             compose.onNodeWithContentDescription(label(R.string.capture_photo)).performClick()

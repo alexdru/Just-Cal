@@ -66,7 +66,11 @@ tasks.matching { it.name in setOf("assembleRelease", "bundleRelease", "packageRe
 
 android {
     namespace = "com.justcal.app"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     defaultConfig {
         applicationId = "com.justcal.app"
         minSdk = 30
@@ -145,6 +149,7 @@ dependencies {
     implementation(libs.lifecycle.navigation)
     implementation(libs.navigation.runtime)
     implementation(libs.navigation.ui)
+    implementation(libs.navigation.event.compose)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.hilt.android)
