@@ -1,12 +1,12 @@
-# v0.25.0
+# v0.25.1
 
-- Rotate captured and selected photos before scanning a package or meal.
+- Restore Gemma assistance for missing macros on package labels.
   Evidence: THIS_COMMIT
-- Keep vertical and diagonal scrolling on the current diary tab.
+- Restore editable dish-name suggestions from meal photos.
   Evidence: THIS_COMMIT
-- Compare saved foods in the editor and apply their nutrition with a dedicated Use button.
+- Show installed models in the package and meal recognition pickers.
   Evidence: THIS_COMMIT
-- Find past diary entries automatically and reuse saved products without a checkbox.
+- Explain when an installed model lacks approval for the current runtime.
   Evidence: THIS_COMMIT
-- Display equivalent nutrition values consistently in both comparison columns.
+- Keep the previous model choice while recognition uses its available default.
   Evidence: THIS_COMMIT

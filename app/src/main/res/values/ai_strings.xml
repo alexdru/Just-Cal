@@ -27,6 +27,10 @@
     <string name="ai_compare">Compare with previous run</string>
     <string name="ai_diagnostics">Diagnostics</string>
     <string name="ai_task_hint">Choose a compatible installed model admitted for this task. It runs on this device when you first scan a photo. Installing a model leaves your recognition choice unchanged.</string>
+    <string name="ai_task_runtime_unapproved">This task has no approval for LiteRT-LM %1$s.</string>
+    <string name="ai_task_no_approval">This model has no approval for this task.</string>
+    <string name="ai_task_incompatible">This model is incompatible with the current recognition settings.</string>
+    <string name="ai_task_validation_failed">Could not verify the installed model.</string>
     <string name="ai_package_macros_hint">Gemma supplements missing protein, fat and carbs per 100 g after bundled OCR. Calories, name, package weight and existing OCR values are preserved. Review before saving.</string>
     <string name="ai_package_macros_and_name">Package labels: missing macros · meals: name only</string>
     <string name="ai_package_macro_suggestions">AI assistance for missing macros. Check calories and weight against the label.</string>

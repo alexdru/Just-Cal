@@ -144,13 +144,20 @@ class LiteRtLocalAiEngine @Inject constructor(
         }
     }
 
-    @OptIn(ExperimentalApi::class)
     override suspend fun generate(
         image: PreparedImage, prompt: String, structured: Boolean, onChunk: suspend (String) -> Unit,
+    ): AiMetrics = generateWithFormat(image, prompt, if (structured) NutritionExtraction.schema else null, onChunk)
+
+    suspend fun generateMealName(image: PreparedImage, onChunk: suspend (String) -> Unit): AiMetrics =
+        generateWithFormat(image, MealRecognition.PROMPT, MealRecognition.schema, onChunk)
+
+    @OptIn(ExperimentalApi::class)
+    private suspend fun generateWithFormat(
+        image: PreparedImage, prompt: String, responseSchema: String?, onChunk: suspend (String) -> Unit,
     ): AiMetrics = withContext(Dispatchers.IO) {
         mutex.withLock {
             val loaded = checkNotNull(engine) { "Model is not loaded" }
-            require(!structured || profile == ModelTaskProfile.GENERAL_VISION) { "Structured nutrition is unverified for this model; use transcription or a custom prompt" }
+            require(responseSchema == null || profile == ModelTaskProfile.GENERAL_VISION) { "Structured output is unverified for this model" }
             val start = System.nanoTime()
             images.verify(image)
             // Generic decoder supplies upright sRGB pixels. LiteRT-LM owns tensor preprocessing.
@@ -169,7 +176,7 @@ class LiteRtLocalAiEngine @Inject constructor(
                     SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0) else null,
                 thinkingConfig = ThinkingConfig(enableThinking = false),
                 extraContext = mapOf("enable_thinking" to false),
-                enableResponseFormat = structured,
+                enableResponseFormat = responseSchema != null,
             ))
             mark("INFERENCE")
             val finished = CompletableDeferred<Unit>()
@@ -191,7 +198,7 @@ class LiteRtLocalAiEngine @Inject constructor(
                             chunks.close(throwable)
                         }
                     },
-                    responseFormat = if (structured) ResponseFormat.json(NutritionExtraction.schema) else null,
+                    responseFormat = responseSchema?.let { ResponseFormat.json(it) },
                 )
                 started = true
                 for (text in chunks) {

@@ -1,0 +1,698 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-01",
+  "method": "Original 27 reviewed references plus 20 additional photo views reviewed from the printed label. Portions are recorded separately from per-100-g values. Repeated product views share an evidence group.",
+  "annotationReview": "The 27 earlier annotations retain their original evidence groups. Seventeen additional images were checked against the photographed print for this run, and three earlier independently reviewed new images were reused. Null means the target value is absent or unreadable in the photographed view. A separately printed serving is never treated as values printed per 100 g.",
+  "fieldOrder": [
+    "energyKcal",
+    "proteinGrams",
+    "fatGrams",
+    "carbsGrams",
+    "netGrams"
+  ],
+  "cases": [
+    {
+      "fixture": "1792612056936.jpg",
+      "name": "Сэндвич с ветчиной и сыром",
+      "nameVisible": true,
+      "values": [
+        "320",
+        "8.5",
+        "21",
+        "24",
+        "170"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792612056936.jpg",
+      "inputSha256": "a13c78b2c06e47587b8db427c4ccb7507c0c64bee6d0027960521e266cb800e3"
+    },
+    {
+      "fixture": "1792612057327.jpg",
+      "name": "Котлета по-киевски с картофельным пюре",
+      "nameVisible": true,
+      "values": [
+        "159",
+        "5",
+        "7",
+        "19",
+        "260"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792612057327.jpg",
+      "inputSha256": "160842672273e75f10f21d6abf497667de5fd0b1173fa7eb517424440ae3e5db"
+    },
+    {
+      "fixture": "1792612057628.jpg",
+      "name": "Продукт мясной из свинины, готовое сушёное мясо",
+      "nameVisible": true,
+      "values": [
+        "293",
+        "55",
+        "7.6",
+        "1.2",
+        null
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792612057628.jpg",
+      "inputSha256": "842a549d55f4c99dd683c8e91be04c5293bca7baea42a177e37a93b2c7b9b1f8"
+    },
+    {
+      "fixture": "1792612058012.jpg",
+      "name": null,
+      "nameVisible": false,
+      "values": [
+        "189",
+        "11",
+        "8.5",
+        "17",
+        null
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792612058012.jpg",
+      "inputSha256": "53b7735c610bb5483a424b602f1b590d86d11f4260c4a48786d252a56786955f"
+    },
+    {
+      "fixture": "1792612058338.jpg",
+      "name": null,
+      "nameVisible": false,
+      "values": [
+        "150",
+        "4.5",
+        "3.6",
+        "24.8",
+        null
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792612058338.jpg",
+      "inputSha256": "e6d46ea45f696d838ce85166507c58f5e2947cd4603bb0fc75826c01e6e0b393"
+    },
+    {
+      "fixture": "1792612058637.jpg",
+      "name": null,
+      "nameVisible": false,
+      "values": [
+        "121",
+        "5",
+        "6",
+        "13",
+        null
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792612058637.jpg",
+      "inputSha256": "66a090851b4540c1e3abdb240f7484c05c67aa312fcc71c4610532b43eb0bb3f"
+    },
+    {
+      "fixture": "1792612058945.jpg",
+      "name": "Яичная лапша с говядиной",
+      "nameVisible": true,
+      "values": [
+        "138",
+        "5",
+        "4.4",
+        "19.5",
+        null
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792612058945.jpg",
+      "inputSha256": "a8b7b11a4d5fb3c474f2a21fa04885b105ce588536aece7b2e7ca1509826258f"
+    },
+    {
+      "fixture": "1792612059644.jpg",
+      "name": "Сосиски с картофельным пюре",
+      "nameVisible": true,
+      "values": [
+        "155",
+        "5",
+        "11",
+        "9",
+        "250"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792612059644.jpg",
+      "inputSha256": "183d6b3401d18d656f9643e5daa08df88d2ae7a25ea2de65b56c9b2893929559"
+    },
+    {
+      "fixture": "1792612059984.jpg",
+      "name": "Куриные наггетсы с дольками запечённого картофеля",
+      "nameVisible": true,
+      "values": [
+        "162",
+        "5.1",
+        "8.1",
+        "17.1",
+        null
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792612059984.jpg",
+      "inputSha256": "9001450f4ca25873b236ef634ff5e7452a6fd56edcb39b62910a9a5460d6fb4b"
+    },
+    {
+      "fixture": "1792661540668.jpg",
+      "name": "Боул Азиатский с говядиной, рисом и битыми огурцами",
+      "nameVisible": true,
+      "values": [
+        "98.5",
+        "5.9",
+        "3.7",
+        "10.4",
+        "205"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792661540668.jpg",
+      "inputSha256": "b8843efc04d8a37d3f4ccf45721d4cb06d8c679f585760bcc7263e40e36a6118"
+    },
+    {
+      "fixture": "1792661541124.jpg",
+      "name": "Конвертики с курицей, шпинатом и сыром",
+      "nameVisible": true,
+      "values": [
+        "329.1",
+        "15.8",
+        "15.5",
+        "31.6",
+        "140"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792661541124.jpg",
+      "inputSha256": "392b2e2f84e1a7b494bcba94616726ba46f90e84d153c617b1950c8e50e863fe"
+    },
+    {
+      "fixture": "1792661541536.jpg",
+      "name": "Рис с куриной бризолью",
+      "nameVisible": true,
+      "values": [
+        "196.8",
+        "9.7",
+        "8.8",
+        "19.7",
+        "200"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792661541536.jpg",
+      "inputSha256": "75025cbb12c85eae3173714a8188c1e2f29a4095f082b4702d3da1baeb74dd64"
+    },
+    {
+      "fixture": "1793208394902.jpg",
+      "name": "Конвертики с курицей, шпинатом и сыром",
+      "nameVisible": true,
+      "values": [
+        "329.1",
+        "15.8",
+        "15.5",
+        "31.6",
+        "140"
+      ],
+      "basis": "PER_100_G",
+      "notes": "Visually repeated view of 1792661541124.jpg; distinct file hash, conservatively one admission evidence group.",
+      "evidenceGroup": "1792661541124.jpg",
+      "inputSha256": "76423ecd0b46c1e212cc31ef4dc06d08cd3596680e81a370a2de299796e5eaa8"
+    },
+    {
+      "fixture": "1793208395235.jpg",
+      "name": "Онигири с лососем и сливочным сыром",
+      "nameVisible": true,
+      "values": [
+        "168",
+        "8.4",
+        "5.7",
+        "19.3",
+        null
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208395235.jpg",
+      "inputSha256": "6ae6c80961ba3d15a8de88cf8803c2f7e1e13800c51f257a270abfe31836dd0b"
+    },
+    {
+      "fixture": "1793208395550.jpg",
+      "name": "Куриная котлета-гриль с гречкой",
+      "nameVisible": true,
+      "values": [
+        "162.5",
+        "8.4",
+        "7.7",
+        "14.9",
+        "220"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208395550.jpg",
+      "inputSha256": "c1a039a72c6f13c0a2f3c369de5a3ede86262010f2ea1abc76c6edcca9dcf00e"
+    },
+    {
+      "fixture": "1793208395872.jpg",
+      "name": "Пирожки с зеленью и яйцом на сметанном тесте",
+      "nameVisible": true,
+      "values": [
+        "338.3",
+        "9.9",
+        "21.5",
+        "26.3",
+        "120"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208395872.jpg",
+      "inputSha256": "52ac6c3dd85c68c0eb08431d922a198061c264940830b6c7c1851621c38764ce"
+    },
+    {
+      "fixture": "1793208396211.jpg",
+      "name": null,
+      "nameVisible": false,
+      "values": [
+        "200",
+        "6",
+        "14",
+        "13",
+        null
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208396211.jpg",
+      "inputSha256": "2e87a488182e9d873ed95fc3023a7de27784e1ad25ef875e6e79b61aa82a1a68"
+    },
+    {
+      "fixture": "1793208396897.jpg",
+      "name": "Бефстроганов из говядины с картофельным пюре",
+      "nameVisible": true,
+      "values": [
+        "118",
+        "6",
+        "6.4",
+        "9.1",
+        "230"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208396897.jpg",
+      "inputSha256": "09c12a184ad7670a9ba94352fdc3b79b3901b08ec584369cdb0a8839abbdf331"
+    },
+    {
+      "fixture": "1793208397221.jpg",
+      "name": "Мясо по-французски Традиционное",
+      "nameVisible": true,
+      "values": [
+        "293.3",
+        "12.8",
+        "19.7",
+        "16.2",
+        "240"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208397221.jpg",
+      "inputSha256": "ec6ae1bdf16afa783df3a9a86e64a3840c530fe00712bc370d1953d6eb6b91a0"
+    },
+    {
+      "fixture": "1793208397817.jpg",
+      "name": "Тальятелле со шпинатом и курицей в сырном соусе",
+      "nameAliases": [
+        "Тальятелле с курицей в сырном соусе"
+      ],
+      "nameVisible": true,
+      "values": [
+        "183.2",
+        "11",
+        "6.4",
+        "20.4",
+        "240"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208397817.jpg",
+      "inputSha256": "0b05f48248b38897c41627b0ae8657308d8f13aa19ef9f2a6d732a4647d9b750"
+    },
+    {
+      "fixture": "1793208398503.jpg",
+      "name": "Конвертики с яйцом и луком",
+      "nameVisible": true,
+      "values": [
+        "219.6",
+        "9.7",
+        "9.2",
+        "24.5",
+        "140"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208398503.jpg",
+      "inputSha256": "b767c4a409197b64edaf11c34458cfbda14e0dc9f600b94872b9ee24dfeca734"
+    },
+    {
+      "fixture": "1793208398847.jpg",
+      "name": "Филе курицы в сливочном соусе с гречкой",
+      "nameVisible": true,
+      "values": [
+        "173.2",
+        "9.6",
+        "5.2",
+        "22",
+        "250"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208398847.jpg",
+      "inputSha256": "2d82338b4f72c37af14c0254e4cf1e4588e7da969e50a7b2569f6f9f79e77003"
+    },
+    {
+      "fixture": "1793208399179.jpg",
+      "name": "Салат витаминный с лимонной заправкой",
+      "nameVisible": true,
+      "values": [
+        "80",
+        "0.9",
+        "4.8",
+        "8.3",
+        "150"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208399179.jpg",
+      "inputSha256": "bd3524caebd4937428aa09c464e54de48ff069d27eab40439fbbebd3b898a1cc"
+    },
+    {
+      "fixture": "1793208399470.jpg",
+      "name": "Суп-лапша куриный",
+      "nameVisible": true,
+      "values": [
+        "86",
+        "7",
+        "4.7",
+        "3.6",
+        "300"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208399470.jpg",
+      "inputSha256": "48b14cee6e55878399ee6235e1642ee6c72d5c75a52634373e857d2c8747de28"
+    },
+    {
+      "fixture": "1793208399766.jpg",
+      "name": "Котлета куриная с картофельным пюре",
+      "nameVisible": true,
+      "values": [
+        "145",
+        "8.5",
+        "5.8",
+        "14.7",
+        "250"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208399766.jpg",
+      "inputSha256": "78719f4b96764c93f224f8a703d40a1c9892ec7d892cd98765a8b1784a9b90d0"
+    },
+    {
+      "fixture": "1793208400097.jpg",
+      "name": "Курица с картофельным хашбрауном в тортилье",
+      "nameVisible": true,
+      "values": [
+        "238.7",
+        "8.4",
+        "10.7",
+        "27.2",
+        "250"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208400097.jpg",
+      "inputSha256": "7610fb4cbe2655f68d4c3f879413ae9c2d659710f36bb23e7f0d100a48bfe305"
+    },
+    {
+      "fixture": "1793208400177.jpg",
+      "name": "Сэндвич с ветчиной и сыром",
+      "nameVisible": true,
+      "values": [
+        "320",
+        "8.5",
+        "21",
+        "24",
+        "170"
+      ],
+      "basis": "PER_100_G",
+      "notes": "Visually repeated view of 1792612056936.jpg; distinct file hash, conservatively one admission evidence group.",
+      "evidenceGroup": "1792612056936.jpg",
+      "inputSha256": "edb05c69f16d95ab5a244136b0a6529638b211e1f1549d067014dd0a08cd7c5a"
+    },
+    {
+      "fixture": "1793310287770.jpg",
+      "values": [
+        "93.5",
+        "12.3",
+        "4.3",
+        "1.4",
+        "160"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793310287770.jpg",
+      "inputSha256": "9d861692ffba6819aed9c582a514dd42b2529a197fe4888c98882c59b5ec360b"
+    },
+    {
+      "fixture": "1793310288125.jpg",
+      "values": [
+        "177.1",
+        "10.6",
+        "5.5",
+        "21.3",
+        "230"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793310288125.jpg",
+      "inputSha256": "24974c49a317400082766fab90bad5f940e6fe9f2ceef060aa14a9c49601d0fb"
+    },
+    {
+      "fixture": "1795956889738.jpg",
+      "values": [
+        "164.4",
+        "4.9",
+        "11.6",
+        "10.1",
+        "160"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956889738.jpg",
+      "inputSha256": "9777baf6a96e46d494edaa32e378afdee12c1357cb4fa5cf152fc8e6e5a11f31"
+    },
+    {
+      "fixture": "1795956890074.jpg",
+      "values": [
+        "189.6",
+        "12.6",
+        "8.4",
+        "15.9",
+        "220"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956890074.jpg",
+      "inputSha256": "5423a19b5aa51f74f8ba0dc795e652a1c863d4467946fee0d454f68d81d05b96"
+    },
+    {
+      "fixture": "1795956890411.jpg",
+      "values": [
+        "317",
+        "12.8",
+        "17.8",
+        "26.4",
+        "215"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956890411.jpg",
+      "inputSha256": "f0a3d1f256bd0884c01ef79794208a2ef7d51884476000a362010ff8b3cffe5a"
+    },
+    {
+      "fixture": "1795956890726.jpg",
+      "values": [
+        "238.2",
+        "12.1",
+        "16.2",
+        "11",
+        "280"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956890726.jpg",
+      "inputSha256": "45fec8a944f2b0e0e375cb42a2256d1d0be98f79b9cea357e6d4bc1a7a171a83"
+    },
+    {
+      "fixture": "1795956891045.jpg",
+      "values": [
+        "164.4",
+        "4.9",
+        "11.6",
+        "10.1",
+        "160"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956889738.jpg",
+      "inputSha256": "117e14ff540956554bcc007a143adaf30b2424039d389dc94ad1ab92736beac8"
+    },
+    {
+      "fixture": "1795956891354.jpg",
+      "values": [
+        "238.7",
+        "8.4",
+        "10.7",
+        "27.2",
+        "250"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1793208400097.jpg",
+      "inputSha256": "3aa5dde78f0f49b82b08193a5ef466730b77b5358f4c1baf4715113a20438a84"
+    },
+    {
+      "fixture": "1795956891719.jpg",
+      "values": [
+        "194.3",
+        "10.2",
+        "6.7",
+        "23.3",
+        "200"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956891719.jpg",
+      "inputSha256": "95a61cbdd733ac348572b72633e771fef2d69ec495aa30891c6dfb1e4aedfcfc"
+    },
+    {
+      "fixture": "1795956892009.jpg",
+      "name": "Мини-чиабатта с куриной ветчиной, омлетом и сыром",
+      "nameVisible": true,
+      "values": [
+        "273.5",
+        "14.1",
+        "13.9",
+        "23",
+        "255"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956892009.jpg",
+      "inputSha256": "8d1dcd0f4e5d9b7f5c6545421a101b8ac7b409e0bbbfbf93d7dc23303e8d1e74"
+    },
+    {
+      "fixture": "1795956892317.jpg",
+      "values": [
+        null,
+        null,
+        null,
+        null,
+        "230"
+      ],
+      "basis": "PER_SERVING",
+      "evidenceGroup": "1793208396897.jpg",
+      "inputSha256": "87dac825644bd5305becabd546823b675c64fef83aad1c2a118db65d8d510f27",
+      "portionGrams": "230",
+      "portionValues": [
+        "271.4",
+        "13.8",
+        "14.7",
+        "20.9"
+      ]
+    },
+    {
+      "fixture": "1795956892607.jpg",
+      "values": [
+        "156.1",
+        "8.1",
+        "6.1",
+        "17.2",
+        "245"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956892607.jpg",
+      "inputSha256": "e9dce5aa5538e422485a6a6e13fcb0383632c658d10388308698fc9a48eb0e60"
+    },
+    {
+      "fixture": "1795956892693.jpg",
+      "values": [
+        "325.4",
+        "13.1",
+        "21",
+        "21",
+        "300"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956892693.jpg",
+      "inputSha256": "14a2417cabb380c86870693e4801c5db6bd4dade4b7820ae641c220cfcbcdb6e"
+    },
+    {
+      "fixture": "1795956893045.jpg",
+      "name": "Биточек куриный с капустой и картофельным пюре",
+      "nameVisible": true,
+      "values": [
+        "132",
+        "4.8",
+        "6.8",
+        "12.9",
+        null
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956893045.jpg",
+      "inputSha256": "f8c424d51d83356e619a268466423298fa33dff3caf519d720cc852d40dea39b"
+    },
+    {
+      "fixture": "1795956893325.jpg",
+      "values": [
+        "112.6",
+        "1.7",
+        "7.4",
+        "9.8",
+        "260"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956893325.jpg",
+      "inputSha256": "57d157854f958d28df038fd51854c3084bb34681893a1980e01e1993d5ef1d22"
+    },
+    {
+      "fixture": "1795956893654.jpg",
+      "name": "Голубцы ленивые в сметанном соусе",
+      "nameVisible": true,
+      "values": [
+        "110.1",
+        "6.5",
+        "5.7",
+        "8.2",
+        "250"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956893654.jpg",
+      "inputSha256": "b21c34ff52fdc1d31b1114c2240d05830d4296726fcc14ba19712808ee7e4bb9"
+    },
+    {
+      "fixture": "1795956893984.jpg",
+      "values": [
+        "195.5",
+        "11.7",
+        "7.5",
+        "20.3",
+        "230"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956893984.jpg",
+      "inputSha256": "03315263e93b7913f67760cefc14457901e5c51c8392ab6e5f199f93f073c5b9"
+    },
+    {
+      "fixture": "1795956894291.jpg",
+      "values": [
+        "205.1",
+        "11.4",
+        "13.5",
+        "9.5",
+        "240"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956894291.jpg",
+      "inputSha256": "ebba77f3393c4937f4ecf569be76012edf77368ea607898c70b0b37b17142079"
+    },
+    {
+      "fixture": "1795956894594.jpg",
+      "values": [
+        "120",
+        "8",
+        "6",
+        "10",
+        "230"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1795956894594.jpg",
+      "inputSha256": "c5b2e5fc9d80b22218f9673af4eadbdcbbb550b179fc13ac9959a23fc19cfb1a"
+    },
+    {
+      "fixture": "1795956894866.jpg",
+      "values": [
+        "196.8",
+        "9.7",
+        "8.8",
+        "19.7",
+        "200"
+      ],
+      "basis": "PER_100_G",
+      "evidenceGroup": "1792661541536.jpg",
+      "inputSha256": "d055c84c07bdf0b6c5b96e440570947a3dce5a7f79547cd34087fc3fdfbb9adf"
+    }
+  ]
+}

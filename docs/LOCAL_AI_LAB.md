@@ -128,16 +128,42 @@ process-wide lease covers recognition, Playground and model deletion. Caches inc
 hash, runtime, device, backend and profile. At most one allowed recoverable initialization
 fallback is attempted. OOM, malformed files and cancellation do not trigger a fallback.
 
-On OnePlus 7T/API 30, 47 original package photographs ran through PP-OCRv5. A paired run
-used 12 photos with incomplete OCR macros, including three newly reviewed photos. The
-production macro merger recovered 13 missing values on each runtime, with zero wrong
-accepted values and no changes to existing OCR fields in this sample. The reviewed count
-was 22/53 for OCR and 35/53 for each assisted replay. On the three new photos each
-replay recovered one missing carbohydrate value. A subset replay leaves package admission
-unverified for the upgraded runtime. The 0.20.0 name-only meal run passed five of seven
-fixtures and completed cancellation and retry. The parser rejected the contradictory
-pizza response and malformed bus response. Both production tasks remain gated on
-0.20.0. Playground can run the verified artifact.
+On OnePlus 7T/API 30, the full [package macro gate](ai-verification/2026-12-01/package-macros-gate.json)
+passed for LiteRT-LM 0.20.0 with the pinned Gemma 4 E2B artifact on GPU via Auto.
+The [reviewed reference](ai-verification/2026-12-01/package-reference.json) covers all 47
+photos, including 41 independent views. OCR alone matched 153 of 222 visible values.
+Gemma filled 13 blanks (six protein, six fat, one carbohydrate) for 166 of 222 correct,
+with 56 values still missing, zero newly accepted incorrect values, zero changed OCR
+values and zero unsafe nutrition bases. Gemma was eligible on eight crops. One produced
+no usable addition and fourteen photos did not have a reliable nutrition crop; the
+production merger left those OCR results intact. The paired 12-photo sample had the
+same 13 recoveries on both runtimes, including one carbohydrate value on a new label.
+
+The original 0.20.0 name-only meal run passed five of seven fixtures and completed
+cancellation and retry. The model identified pizza but contradicted itself about the
+single-dish flag. For the bus it returned a refusal outside JSON. Both were safely
+rejected. The earlier CPU run on 0.18.1 passed seven of seven with one safe rejection
+of contradictory apple-and-banana output. The first constrained candidate reached
+six of seven but incorrectly accepted apple for the collage. The admitted
+[meal-name-v3 gate](ai-verification/2026-12-01/meal-name-gate.json) uses the name-only
+schema and checks the whole photo, with seven correct pipeline outcomes on 0.20.0 GPU
+and a successful post-cancellation retry. Six answers passed the strict parser. The
+collage answer was safely rejected as contradictory, and no numerical meal estimates
+were enabled. These fixtures do not establish accuracy on arbitrary meals.
+
+The 0.25.1 debug build on OnePlus 7T verified both admissions in AI Models and the
+normal Photo Picker → FoodEditor → explicit Save flows. For the new ciabatta fixture,
+switching assistance off left carbohydrates blank. With assistance on, the editor got
+23 g of carbohydrates and preserved the printed 273.5 kcal, 14.1 g protein and 13.9 g
+fat per 100 g from OCR. The editor opened a saved-food comparison and saved a single
+entry to the selected date after the user entered 120 g. The meal flow prefills only
+the editable apple name; nutrition and consumed amount were supplied manually before
+Save. A separate GPU worker probe cancelled initialized inference, verified the old
+process and lease were released, and completed a retry in a fresh process.
+
+AI Models shows installed models with the reason for any unavailable task. An
+unavailable previous selection stays saved while the app uses bundled OCR or manual
+entry. Choosing the fallback or removing the model clears the saved choice.
 
 The paired package run used per-photo engine reloads. Median initialization was 0.59 s
 on CPU and 4.94 s on GPU with runtime-specific caches. Median inference was 21.68 s and

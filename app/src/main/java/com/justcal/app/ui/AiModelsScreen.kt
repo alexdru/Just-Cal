@@ -160,9 +160,8 @@ fun AiModelsScreen(vm: AiModelsViewModel, onBack: () -> Unit) {
         }
     }
     choosingTask?.let { task ->
-        val models = state.installed.filter {
-            if (task == "package") it.descriptor?.admitsPackage() == true else it.descriptor?.admitsMealName() == true
-        }
+        val models = state.installed
+        val hasSelectableModel = models.any { vm.selectable(task, it) }
         val sheetState = rememberBottomSheetState(
             SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
@@ -183,7 +182,7 @@ fun AiModelsScreen(vm: AiModelsViewModel, onBack: () -> Unit) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(CalSpacing.page)
                 .navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(CalSpacing.related)) {
                 SectionTitle(stringResource(if (task == "package") R.string.ai_package_engine else R.string.ai_meal_engine))
-                if (task == "package") Text(stringResource(R.string.ai_package_macros_hint),
+                if (task == "package" && hasSelectableModel) Text(stringResource(R.string.ai_package_macros_hint),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val count = models.size + 1
                 val selectedId = selectedModel(task)?.model?.id
@@ -197,19 +196,31 @@ fun AiModelsScreen(vm: AiModelsViewModel, onBack: () -> Unit) {
                         Text(stringResource(if (task == "package") R.string.ai_builtin else R.string.ai_disabled))
                     }
                     models.forEachIndexed { index, installed ->
-                        SegmentedListItem(selected = selectedId == installed.model.id,
+                        val selectable = vm.selectable(task, installed)
+                        val selected = selectedId == installed.model.id
+                        val name = installed.descriptor?.name ?: installed.model.name
+                        val reason = if (selectable) null else installed.taskUnavailableReason(task)
+                        val supportingContent: (@Composable () -> Unit)? = if (reason == null) null else {
+                            { Text(reason, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
+                        SegmentedListItem(selected = selected,
                             onClick = { select(installed) },
-                            enabled = !state.busy && vm.selectable(task, installed),
+                            enabled = !state.busy && selectable,
                             shapes = ListItemDefaults.segmentedShapes(index + 1, count),
                             leadingContent = { CalLeadingIcon(R.drawable.ic_memory) },
-                            trailingContent = { RadioButton(selected = selectedId == installed.model.id, onClick = null) }) {
-                            val name = installed.descriptor?.name ?: installed.model.name
-                            Text(if (task == "package") stringResource(R.string.ai_package_with_model, name) else name)
+                            supportingContent = supportingContent,
+                            trailingContent = { RadioButton(selected = selected, onClick = null, enabled = !state.busy && selectable) }) {
+                            Text(
+                                if (task == "package" && selectable) stringResource(R.string.ai_package_with_model, name) else name,
+                                color = if (selectable) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
-                Text(stringResource(R.string.ai_task_hint), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (hasSelectableModel || models.isEmpty()) {
+                    Text(stringResource(if (hasSelectableModel) R.string.ai_task_hint else R.string.ai_empty),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
@@ -280,6 +291,20 @@ fun AiModelsScreen(vm: AiModelsViewModel, onBack: () -> Unit) {
                 Text(stringResource(R.string.delete_confirm))
             } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } })
+    }
+}
+
+@Composable
+private fun InstalledAiModel.taskUnavailableReason(task: String): String {
+    if (validation == null) return stringResource(R.string.ai_task_validation_failed)
+    val descriptor = descriptor ?: return stringResource(R.string.ai_task_no_approval)
+    val admitted = if (task == "package") descriptor.admitsPackage() else descriptor.admitsMealName()
+    val previousAdmission = if (task == "package") descriptor.packageAdmission else descriptor.mealNameAdmission
+    return when {
+        admitted -> stringResource(R.string.ai_task_incompatible)
+        previousAdmission != null && previousAdmission.runtimeVersion != AI_RUNTIME_VERSION ->
+            stringResource(R.string.ai_task_runtime_unapproved, AI_RUNTIME_VERSION)
+        else -> stringResource(R.string.ai_task_no_approval)
     }
 }
 

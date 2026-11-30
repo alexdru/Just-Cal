@@ -80,6 +80,36 @@ class PhotoPickerFlowTest {
         }
     }
 
+    private fun hideEditorKeyboard() {
+        val window = compose.activity.window
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+        }
+    }
+
+    private fun selectGemmaInModels(
+        task: String,
+        taskLabel: Int,
+        modelId: String,
+        preferences: com.justcal.app.data.GoalPreferences,
+    ) {
+        click(R.string.settings)
+        compose.onNodeWithText(label(R.string.ai_models)).performScrollTo()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        val taskRow = hasText(label(taskLabel)) and hasClickAction() and isEnabled()
+        compose.waitUntil(60_000) { compose.onAllNodes(taskRow).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(taskRow).performClick()
+        val gemma = hasText("Gemma 4 E2B", substring = true) and hasClickAction() and isEnabled() and
+            hasAnyAncestor(hasTestTag("ai_model_task_sheet"))
+        compose.onNode(gemma).performClick()
+        compose.waitUntil(5_000) {
+            kotlinx.coroutines.runBlocking { preferences.aiModels.first()[task] == modelId } &&
+                compose.onAllNodesWithTag("ai_model_task_sheet").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithContentDescription(label(R.string.close)).performClick()
+    }
+
     private suspend fun removeTestEntries(database: DiaryDatabase, name: String) {
         val catalog = com.justcal.app.data.RoomFoodCatalogRepository(database)
         val dao = database.foodCatalogDao()
@@ -262,7 +292,7 @@ class PhotoPickerFlowTest {
                 java.io.File(compose.activity.getExternalFilesDir(null), "meal-fixtures/apple.jpg").inputStream().use { it.copyTo(output) }
             }
             resolver.update(photo, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-            kotlinx.coroutines.runBlocking { preferences.selectAiModel("meal", model.id) }
+            selectGemmaInModels("meal", R.string.ai_meal_engine, model.id, preferences)
             click(R.string.history)
             click(R.string.choose_day)
             val fullDate = date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
@@ -299,15 +329,20 @@ class PhotoPickerFlowTest {
             org.junit.Assert.assertNotNull(kotlinx.coroutines.runBlocking { models.validate(model).imageProbe })
             field(R.string.food_name).performScrollTo()
             field(R.string.food_name).assertTextContains("apple", ignoreCase = true)
-            field(R.string.amount).performScrollTo().assert(SemanticsMatcher.expectValue(
-                androidx.compose.ui.semantics.SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("")))
+            val manualValues = listOf(
+                R.string.energy to "183.2", R.string.protein to "11", R.string.fat to "6.4",
+                R.string.carbs to "20.4", R.string.amount to "120",
+            )
+            for ((id) in manualValues) {
+                field(id).performScrollTo().assert(SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("")))
+            }
             org.junit.Assert.assertEquals(baseline, entries().map { it.id }.toSet())
+            // Fill the manually supplied numbers before renaming the draft. The last name edit
+            // can update matching content and shift the scroll position during keyboard animation.
+            for ((id, value) in manualValues) field(id).performScrollTo().performTextReplacement(value)
             field(R.string.food_name).performScrollTo().performTextReplacement(uniqueName)
-            field(R.string.energy).performScrollTo().performTextReplacement("183.2")
-            field(R.string.protein).performScrollTo().performTextReplacement("11")
-            field(R.string.fat).performScrollTo().performTextReplacement("6.4")
-            field(R.string.carbs).performScrollTo().performTextReplacement("20.4")
-            field(R.string.amount).performScrollTo().performTextReplacement("120")
+            hideEditorKeyboard()
             compose.activityRule.scenario.recreate()
             field(R.string.amount).performScrollTo().assertTextContains("120")
             click(R.string.save_food)
@@ -346,6 +381,8 @@ class PhotoPickerFlowTest {
         fun entries() = kotlinx.coroutines.runBlocking { database.diaryDao().observeDay(date.toEpochDay()).first() }
         val baseline = entries().map { it.id }.toSet()
         val uniqueName = "Package macros " + UUID.randomUUID()
+        val labelName = "Мини- чиабатта"
+        var historyEntryId: Long? = null
         val modelFiles = com.justcal.app.ai.ModelFiles(java.io.File(context.noBackupFilesDir, "local-ai-models"))
         val originalValidation = requireNotNull(modelFiles.validation(model))
         try {
@@ -359,12 +396,22 @@ class PhotoPickerFlowTest {
                 }))
                 photos += photo
                 resolver.openOutputStream(photo)!!.use { output ->
-                    java.io.File(context.getExternalFilesDir(null), "package-batch-fixtures/1792612058338.jpg")
+                    java.io.File(context.getExternalFilesDir(null), "package-batch-fixtures/1795956892009.jpg")
                         .inputStream().use { it.copyTo(output) }
                 }
                 resolver.update(photo, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
             }
-            kotlinx.coroutines.runBlocking { preferences.selectAiModel("package", model.id) }
+            kotlinx.coroutines.runBlocking {
+                preferences.selectAiModel("package", null)
+                historyEntryId = database.diaryDao().insert(com.justcal.app.data.DiaryEntryEntity(
+                    id = 0, name = labelName,
+                    energyKcalHundredths = 27350, proteinGramsHundredths = 1410,
+                    fatGramsHundredths = 1390, carbsGramsHundredths = 2300,
+                    eatenGramsHundredths = 8300, dayEpoch = date.toEpochDay() - 1,
+                    createdAtMillis = System.currentTimeMillis(), source = EntrySource.MANUAL.name,
+                ))
+            }
+            selectGemmaInModels("package", R.string.ai_package_engine, model.id, preferences)
             click(R.string.history)
             click(R.string.choose_day)
             val fullDate = date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
@@ -396,9 +443,10 @@ class PhotoPickerFlowTest {
             compose.waitUntil(30_000) {
                 compose.onAllNodes(hasText(label(R.string.energy)) and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
             }
-            field(R.string.energy).performScrollTo().assertTextContains("150")
-            field(R.string.carbs).performScrollTo().assertTextContains("24.8")
-            for (id in listOf(R.string.protein, R.string.fat, R.string.amount)) {
+            field(R.string.energy).performScrollTo().assertTextContains("273.5")
+            field(R.string.protein).performScrollTo().assertTextContains("14.1")
+            field(R.string.fat).performScrollTo().assertTextContains("13.9")
+            for (id in listOf(R.string.carbs, R.string.amount)) {
                 field(id).performScrollTo().assert(SemanticsMatcher.expectValue(
                     androidx.compose.ui.semantics.SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("")))
             }
@@ -424,23 +472,30 @@ class PhotoPickerFlowTest {
                 compose.onAllNodesWithText(label(R.string.ai_package_macro_suggestions)).fetchSemanticsNodes().isNotEmpty()
             }
             org.junit.Assert.assertNotNull(kotlinx.coroutines.runBlocking { models.validate(model).imageProbe })
-            field(R.string.energy).performScrollTo().assertTextContains("150")
-            field(R.string.protein).performScrollTo().assertTextContains("4.5")
-            field(R.string.fat).performScrollTo().assertTextContains("3.6")
-            field(R.string.carbs).performScrollTo().assertTextContains("24.8")
+            field(R.string.energy).performScrollTo().assertTextContains("273.5")
+            field(R.string.protein).performScrollTo().assertTextContains("14.1")
+            field(R.string.fat).performScrollTo().assertTextContains("13.9")
+            field(R.string.carbs).performScrollTo().assertTextContains("23")
             field(R.string.amount).performScrollTo().assert(SemanticsMatcher.expectValue(
                 androidx.compose.ui.semantics.SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("")))
             org.junit.Assert.assertEquals(baseline, entries().map { it.id }.toSet())
-            field(R.string.food_name).performScrollTo().performClick().performTextReplacement(uniqueName)
-            field(R.string.food_name).assertTextContains(uniqueName)
-            field(R.string.amount).performScrollTo().performClick().performTextReplacement("120")
-            field(R.string.food_name).assertTextContains(uniqueName)
-            androidx.test.espresso.Espresso.closeSoftKeyboard()
+            field(R.string.food_name).performScrollTo().assertTextContains(labelName)
+            val historyCandidate = hasText(labelName) and hasText(label(R.string.match_history_short), substring = true) and
+                hasClickAction() and !hasSetTextAction()
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(historyCandidate).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNode(historyCandidate).performScrollTo().performClick()
+            compose.onNodeWithText(label(R.string.match_nutrition_comparison)).assertExists()
+            androidx.test.espresso.Espresso.pressBack()
+            field(R.string.amount).performScrollTo().performTextReplacement("120")
+            field(R.string.food_name).performScrollTo().performTextReplacement(uniqueName)
+            hideEditorKeyboard()
             compose.activityRule.scenario.recreate()
             field(R.string.food_name).performScrollTo().assertTextContains(uniqueName)
-            field(R.string.protein).performScrollTo().assertTextContains("4.5")
-            field(R.string.fat).performScrollTo().assertTextContains("3.6")
-            field(R.string.energy).performScrollTo().assertTextContains("150")
+            field(R.string.protein).performScrollTo().assertTextContains("14.1")
+            field(R.string.fat).performScrollTo().assertTextContains("13.9")
+            field(R.string.energy).performScrollTo().assertTextContains("273.5")
             field(R.string.amount).performScrollTo().assertTextContains("120")
             automation.takeScreenshot().let { bitmap ->
                 try { java.io.File(context.getExternalFilesDir(null), "package-macros-confirmation.png").outputStream().use {
@@ -458,6 +513,7 @@ class PhotoPickerFlowTest {
                 kotlinx.coroutines.runBlocking {
                     preferences.selectAiModel("package", previous)
                     removeTestEntries(database, uniqueName)
+                    historyEntryId?.let { database.diaryDao().delete(it) }
                 }
                 database.close()
                 photos.forEach { resolver.delete(it, null, null) }

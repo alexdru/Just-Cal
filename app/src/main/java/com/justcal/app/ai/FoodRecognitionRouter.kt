@@ -136,9 +136,7 @@ class FoodRecognitionRouter @Inject constructor(
         try {
             runtime.load(model, AiBackend.AUTO)
             metrics = withTimeout(90.seconds) {
-                runtime.generate(image,
-                    MealRecognition.PROMPT,
-                    false) {
+                runtime.generateMealName(image) {
                     require(raw.length + it.length <= 2048) { "Meal response exceeded budget" }
                     raw.append(it)
                 }

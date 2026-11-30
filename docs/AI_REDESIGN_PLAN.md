@@ -26,7 +26,7 @@ ignored. Prior completed reports remain in Git history.
 | --- | --- | --- |
 | Single module, Hilt/StateFlow/Room, shared CameraX/Picker, Navigation 3, offline core | Implemented and verified | Existing architecture retained; build/unit and recorded diary/photo-flow regressions. No cloud inference or external database. |
 | LiteRT-LM Android packaging and exact artifact compatibility | Implemented | The version catalog defines the runtime. Historical Gemma and Paddle runs on OnePlus 7T/API 30 retain their recorded runtime and exact hashes. The production gate requires separate quality evidence for each task and runtime. |
-| ModelInfo type/vision/context/min-runtime and separate TEXT/VISION backend checks | Implemented and verified | LiteRtModelInspector and ModelDescriptor; malformed/text-only/unsupported containers rejected. Current Gemma VISION is CPU-only; historical GPU runs do not override it. |
+| ModelInfo type/vision/context/min-runtime and separate TEXT/VISION backend checks | Implemented and verified | LiteRtModelInspector and ModelDescriptor; malformed/text-only/unsupported containers rejected. The pinned Gemma reported CPU-only vision on LiteRT-LM 0.18.1 and CPU/GPU vision on 0.20.0 on OnePlus 7T. Auto still uses the installed model's inspected capabilities. |
 | Immutable metadata: source/revision/bytes/hash/license, profile/context/output, installed UUID and validation/probe | Implemented and verified | ModelDescriptor, ai_models.json and LocalModelStore. Not every originally proposed metadata field is present; see next row. |
 | Explicit per-artifact measured RAM/cache estimates, device exclusion lists and fully configurable backend-pair policy | Not implemented / intentionally deferred | Storage reserve and runtime memory checks exist; no measured universal RAM requirement or broad device matrix. BackendSelector currently intersects same CPU/CPU or GPU/GPU capabilities; mixed pairs are deferred. |
 | Bounded SAF import, private no-backup staging, stream/hash/container validation, atomic commit, preserve original | Implemented and verified | ModelFilesTest plus recorded physical SAF import. No content URI is passed as a native path. Invalid input/cancellation cleanup is covered. |
@@ -62,10 +62,10 @@ ignored. Prior completed reports remain in Git history.
 
 ## Admission evidence and open gates
 
-- [27-photo package comparison](ai-verification/2026-10-28/README.md) retains raw
-  reports, references and [macro gate](ai-verification/2026-10-28/package-macros-gate.json).
-  There are still **33 empty fields**. Independent new labels are needed before
-  generalizing the six-photo benefit. Crop/consumer changes invalidate this task version.
+- [LiteRT-LM 0.20.0 package macro gate](ai-verification/2026-12-01/package-macros-gate.json)
+  passed on 47 photos, including 41 independent views, with 13 recoveries and
+  56 missing values. The [earlier 27-photo comparison](ai-verification/2026-10-28/README.md)
+  remains evidence for 0.18.1. Crop or consumer changes require a new gate.
 - [Meal and earlier Paddle evidence](ai-verification/2026-10-22/quality-audit.md)
   retains exact artifacts, seven-case outcomes, decimal loss/degeneration and real
   editable single-Save evidence. Its historical package gate was superseded only

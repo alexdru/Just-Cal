@@ -59,12 +59,6 @@ class AiModelsViewModel @Inject constructor(
                 catch (_: LinkageError) { null }
             InstalledAiModel(model, validation, validation?.let { catalog.matching(it.sha256) })
         }
-        preferences.aiModels.first().forEach { (task, id) ->
-            if (id != null && installed.none { item -> item.model.id == id &&
-                (if (task == "package") item.descriptor?.admitsPackage() == true else item.descriptor?.admitsMealName() == true) }) {
-                preferences.selectAiModel(task, null)
-            }
-        }
         val interrupted = withContext(Dispatchers.IO) {
             java.io.File(context.noBackupFilesDir, "local-ai-interrupted.json").exists() &&
                 ModelRuntimeLease.slot.availablePermits > 0

@@ -27,6 +27,10 @@
     <string name="ai_compare">Сравнить с прошлым запуском</string>
     <string name="ai_diagnostics">Диагностика</string>
     <string name="ai_task_hint">Выберите совместимую установленную модель с допуском к задаче. На этом телефоне она запустится при первом сканировании фото. Установка модели не меняет ваш выбор распознавания.</string>
+    <string name="ai_task_runtime_unapproved">Нет допуска к этой задаче в LiteRT-LM %1$s.</string>
+    <string name="ai_task_no_approval">У модели нет допуска к этой задаче.</string>
+    <string name="ai_task_incompatible">Модель несовместима с текущими параметрами распознавания.</string>
+    <string name="ai_task_validation_failed">Не удалось проверить установленную модель.</string>
     <string name="ai_package_macros_hint">После встроенного OCR Gemma дополняет пустые БЖУ на 100 г. Калории, название, масса упаковки и заполненные данные OCR сохраняются. Проверьте результат перед сохранением.</string>
     <string name="ai_package_macros_and_name">Упаковки: недостающие БЖУ · еда: только название</string>
     <string name="ai_package_macro_suggestions">AI · помощь с недостающими БЖУ. Калории и массу проверьте по упаковке.</string>

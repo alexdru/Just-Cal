@@ -5,8 +5,21 @@ import kotlinx.serialization.json.*
 
 /** Name-only aid. No photo-derived weights, calories, or per-100-g estimates are accepted. */
 object MealRecognition {
-    const val PROFILE_VERSION = "meal-name-v1"
-    const val PROMPT = "Identify whether this image shows a single food or dish. Return only JSON with exactly these keys: isFood (boolean), singleDish (boolean), name (short string or null). For non-food, unclear images or multiple separate foods, use false and name null. An apple beside a banana is multiple foods: singleDish must be false and name null. A complete prepared dish such as pizza counts as one dish. Name the food only; do not provide weight or nutrition."
+    const val PROFILE_VERSION = "meal-name-v3"
+    const val PROMPT = "Inspect the entire photo, including every panel of a collage, before naming any food. If there are multiple distinct foods that do not form one prepared dish, even if one is prominent, return {\"isFood\":true,\"singleDish\":false,\"name\":null}. An apple beside a banana is an example of multiple separate foods. Slices of the same prepared dish, such as pizza, count as one dish. If exactly one food or dish is clearly visible, set isFood and singleDish to true and supply only its short name. For non-food or unclear photos, return {\"isFood\":false,\"singleDish\":false,\"name\":null}. Return only the three JSON fields, without nutrition or weight."
+    val schema = """
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["isFood", "singleDish", "name"],
+          "properties": {
+            "isFood": {"type": "boolean"},
+            "singleDish": {"type": "boolean"},
+            "name": {"type": ["string", "null"], "maxLength": 120}
+          }
+        }
+    """.trimIndent()
+
     data class Review(val draft: RecognitionDraft?, val raw: String, val failure: String?)
 
     /** Preserve rejected evidence without allowing it to become an editor prefill. */

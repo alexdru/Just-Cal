@@ -77,7 +77,7 @@ class SettingsNavigationTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText(label(R.string.ai_package_engine)).performClick()
-        compose.onNodeWithText(label(R.string.ai_task_hint)).assertExists()
+        compose.onNodeWithTag("ai_model_task_sheet").assertExists()
         androidx.test.espresso.Espresso.pressBack()
         compose.onNodeWithContentDescription(label(R.string.close)).performClick()
         compose.onNodeWithText(label(R.string.local_ai_lab)).performScrollTo()
@@ -101,6 +101,59 @@ class SettingsNavigationTest {
         compose.onNodeWithContentDescription(label(R.string.close)).performClick()
     }
 
+    @Test fun runtimeUpgradeShowsInstalledGemmaAndKeepsInactiveChoices() {
+        org.junit.Assume.assumeTrue(
+            androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("realAiModels") == "true",
+        )
+        val context = compose.activity.applicationContext
+        val preferences = com.justcal.app.data.GoalPreferences(context)
+        val catalog = com.justcal.app.ai.ModelCatalog(context)
+        val gemma = catalog.models.first { it.id == "gemma4-e2b" }
+        val runtime = com.justcal.app.ai.AI_RUNTIME_VERSION
+        org.junit.Assume.assumeTrue(
+            listOf(gemma.packageAdmission, gemma.mealNameAdmission).all { it != null && it.runtimeVersion != runtime },
+        )
+        val store = com.justcal.app.ai.LocalModelStore(context, com.justcal.app.ai.LiteRtModelInspector(), catalog)
+        val model = kotlinx.coroutines.runBlocking {
+            store.list().first { store.validate(it).sha256 == gemma.sha256 }
+        }
+        val previous = kotlinx.coroutines.runBlocking { preferences.aiModels.first() }
+        val tasks = listOf(
+            Triple("package", R.string.ai_package_engine, R.string.ai_builtin),
+            Triple("meal", R.string.ai_meal_engine, R.string.ai_disabled),
+        )
+        try {
+            kotlinx.coroutines.runBlocking {
+                tasks.forEach { (task) -> preferences.selectAiModel(task, model.id) }
+            }
+            tab(R.string.settings).performClick()
+            compose.onNodeWithText(label(R.string.ai_models)).performScrollTo()
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+            val inSheet = hasAnyAncestor(hasTestTag("ai_model_task_sheet"))
+            val unavailable = compose.activity.getString(R.string.ai_task_runtime_unapproved, runtime)
+            tasks.forEach { (task, taskLabel, fallback) ->
+                val row = hasText(label(taskLabel)) and hasClickAction() and isEnabled()
+                compose.waitUntil(60_000) { compose.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNode(row).performClick()
+                compose.onNode(inSheet and hasText(gemma.name) and hasText(unavailable))
+                    .assertIsDisplayed().assertIsNotEnabled()
+                compose.onNode(inSheet and hasText(label(fallback)) and isSelected()).assertExists()
+                org.junit.Assert.assertEquals(model.id, kotlinx.coroutines.runBlocking { preferences.aiModels.first()[task] })
+                androidx.test.espresso.Espresso.pressBack()
+            }
+            compose.onNodeWithText(label(R.string.ai_package_engine)).performClick()
+            compose.onNode(inSheet and hasText(label(R.string.ai_builtin)) and isSelected()).performClick()
+            compose.waitUntil(5_000) {
+                kotlinx.coroutines.runBlocking { preferences.aiModels.first()["package"] == null }
+            }
+            org.junit.Assert.assertEquals(model.id, kotlinx.coroutines.runBlocking { preferences.aiModels.first()["meal"] })
+        } finally {
+            kotlinx.coroutines.runBlocking {
+                previous.forEach { (task, id) -> preferences.selectAiModel(task, id) }
+            }
+        }
+    }
+
     @Test fun changingPackageModelKeepsListStillWhileSheetAnimatesOut() {
         org.junit.Assume.assumeTrue(
             androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("realAiModels") == "true",
@@ -109,6 +162,7 @@ class SettingsNavigationTest {
         val preferences = com.justcal.app.data.GoalPreferences(context)
         val catalog = com.justcal.app.ai.ModelCatalog(context)
         val store = com.justcal.app.ai.LocalModelStore(context, com.justcal.app.ai.LiteRtModelInspector(), catalog)
+        org.junit.Assume.assumeTrue(catalog.models.first { it.id == "gemma4-e2b" }.admitsPackage())
         val model = kotlinx.coroutines.runBlocking {
             store.list().first { store.validate(it).catalogId == "gemma4-e2b" }
         }

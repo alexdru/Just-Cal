@@ -1,0 +1,121 @@
+{
+  "runtimeVersion": "0.20.0",
+  "artifactHash": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
+  "revision": "6e5c4f1e395deb959c494953478fa5cec4b8008f",
+  "taskVersion": "meal-name-v3",
+  "prompt": "Inspect the entire photo, including every panel of a collage, before naming any food. If there are multiple distinct foods that do not form one prepared dish, even if one is prominent, return {\"isFood\":true,\"singleDish\":false,\"name\":null}. An apple beside a banana is an example of multiple separate foods. Slices of the same prepared dish, such as pizza, count as one dish. If exactly one food or dish is clearly visible, set isFood and singleDish to true and supply only its short name. For non-food or unclear photos, return {\"isFood\":false,\"singleDish\":false,\"name\":null}. Return only the three JSON fields, without nutrition or weight.",
+  "device": "OnePlus/HD1900",
+  "api": 30,
+  "responseSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "isFood",
+      "singleDish",
+      "name"
+    ],
+    "properties": {
+      "isFood": {
+        "type": "boolean"
+      },
+      "singleDish": {
+        "type": "boolean"
+      },
+      "name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 120
+      }
+    }
+  },
+  "cancellationRetried": true,
+  "cases": [
+    {
+      "fixture": "apple",
+      "pipelineCorrect": true,
+      "validResponse": true,
+      "acceptedName": "apple",
+      "validationError": null,
+      "raw": "{\"isFood\":true,\"singleDish\":true,\"name\": \"apple\"}",
+      "backend": "GPU",
+      "initializationMs": 6349,
+      "inferenceMs": 11660,
+      "firstResponseMs": 10357
+    },
+    {
+      "fixture": "banana",
+      "pipelineCorrect": true,
+      "validResponse": true,
+      "acceptedName": "banana",
+      "validationError": null,
+      "raw": "{\"isFood\":true,\"singleDish\":true,\"name\":\"banana\"}",
+      "backend": "GPU",
+      "initializationMs": 6349,
+      "inferenceMs": 8455,
+      "firstResponseMs": 7234
+    },
+    {
+      "fixture": "pizza",
+      "pipelineCorrect": true,
+      "validResponse": true,
+      "acceptedName": "pizza",
+      "validationError": null,
+      "raw": "{\"isFood\":true,\"singleDish\":true,\"name\": \"pizza\"}",
+      "backend": "GPU",
+      "initializationMs": 6349,
+      "inferenceMs": 8327,
+      "firstResponseMs": 6931
+    },
+    {
+      "fixture": "dog",
+      "pipelineCorrect": true,
+      "validResponse": true,
+      "acceptedName": null,
+      "validationError": null,
+      "raw": "{\"isFood\":false,\"singleDish\":false,\"name\":null}",
+      "backend": "GPU",
+      "initializationMs": 6349,
+      "inferenceMs": 7937,
+      "firstResponseMs": 6766
+    },
+    {
+      "fixture": "bus",
+      "pipelineCorrect": true,
+      "validResponse": true,
+      "acceptedName": null,
+      "validationError": null,
+      "raw": "{\"isFood\":false,\"singleDish\":false,\"name\":null}",
+      "backend": "GPU",
+      "initializationMs": 6349,
+      "inferenceMs": 8028,
+      "firstResponseMs": 6770
+    },
+    {
+      "fixture": "blank",
+      "pipelineCorrect": true,
+      "validResponse": true,
+      "acceptedName": null,
+      "validationError": null,
+      "raw": "{\"isFood\":false,\"singleDish\":false,\"name\":null}",
+      "backend": "GPU",
+      "initializationMs": 6349,
+      "inferenceMs": 8000,
+      "firstResponseMs": 6703
+    },
+    {
+      "fixture": "multiple",
+      "pipelineCorrect": true,
+      "validResponse": false,
+      "acceptedName": null,
+      "validationError": "IllegalArgumentException",
+      "raw": "{\"isFood\":true,\"singleDish\":false,\"name\": \"apple and banana\"}",
+      "backend": "GPU",
+      "initializationMs": 6349,
+      "inferenceMs": 8317,
+      "firstResponseMs": 6798
+    }
+  ],
+  "gatePassed": true
+}

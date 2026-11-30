@@ -117,7 +117,12 @@ class PackagePhotoBatchDeviceTest {
                         val baselineReport = Json.parseToJsonElement(baselineFile.readText()).jsonObject
                         require(baselineReport["inputSha256"]?.jsonPrimitive?.content == inputHash) { "OCR baseline mismatch" }
                         val baseline = Json.decodeFromJsonElement(PackageOcrResult.serializer(), baselineReport.getValue("ocrResult"))
-                        require((baseline.width == image.width) && (baseline.height == image.height)) { "OCR image geometry mismatch" }
+                        val axesSwapped = baseline.coordinateRotationDegrees in setOf(90, 270)
+                        val expectedWidth = if (axesSwapped) image.height else image.width
+                        val expectedHeight = if (axesSwapped) image.width else image.height
+                        require(baseline.width == expectedWidth && baseline.height == expectedHeight) {
+                            "OCR image geometry mismatch"
+                        }
                         if (preferCrop) {
                             crop = LabelImageCropper(images).crop(image, baseline)
                         }

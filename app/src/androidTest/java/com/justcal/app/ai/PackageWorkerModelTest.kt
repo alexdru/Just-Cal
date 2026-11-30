@@ -56,19 +56,46 @@ class PackageWorkerModelTest {
                 capture.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             } finally { bitmap.recycle() }
             image = images.prepare(Uri.fromFile(capture), ImageSource.CAMERA, ScanRequest(ScanMode.PACKAGE, 123))
+            val probeModel = LocalModel(id, descriptor.filename, descriptor.bytes)
+            val inference = CompletableDeferred<com.justcal.app.diagnostics.DiagnosticAiAttempt>()
+            withTimeout(150_000) {
+                val cancelled = launch {
+                    PackageInferenceClient(context).generate(probeModel, image) {
+                        if (it.stage == "PACKAGE_MODEL_INFERENCE") inference.complete(it)
+                    }
+                }
+                val started = inference.await()
+                if (InstrumentationRegistry.getArguments().getString("packageWorkerGpu") == "true") {
+                    assertEquals("GPU", started.actualBackend)
+                }
+                assertNotEquals(Process.myPid(), started.processId)
+                delay(1_500)
+                assertTrue("The initialized worker must still be running when cancelled", cancelled.isActive)
+                cancelled.cancelAndJoin()
+                assertEquals(1, ModelRuntimeLease.slot.availablePermits)
+            }
+            val cancelledWorker = inference.await()
+            val processes = context.getSystemService(android.app.ActivityManager::class.java)
+            withTimeout(5_000) {
+                while (processes.runningAppProcesses.orEmpty().any { it.pid == cancelledWorker.processId }) {
+                    delay(25)
+                }
+            }
             var initialization: Long? = null
             val result = withTimeout(150_000) {
-                PackageInferenceClient(context).generate(LocalModel(id, descriptor.filename, descriptor.bytes), image) {
+                PackageInferenceClient(context).generate(probeModel, image) {
                     assertNotEquals(Process.myPid(), it.processId)
                     initialization = it.initializationMs ?: initialization
                 }
             }
             assertEquals("PACKAGE_MODEL_COMPLETED", result.stage)
             assertEquals(descriptor.sha256, result.artifactHash)
+            assertEquals(cancelledWorker.actualBackend, result.actualBackend)
+            assertNotEquals(cancelledWorker.processId, result.processId)
             assertFalse(result.rawOutput.isNullOrBlank())
             assertEquals(1, ModelRuntimeLease.slot.availablePermits)
             instrumentation.sendStatus(0, Bundle().apply { putString("stream",
-                "\nPACKAGE_WORKER_OK initializationMs=$initialization inferenceMs=${result.inferenceMs} backend=${result.actualBackend}; runtime smoke, not recognition admission\n") })
+                "\nPACKAGE_WORKER_OK cancelledPid=${cancelledWorker.processId} retryPid=${result.processId} initializationMs=$initialization inferenceMs=${result.inferenceMs} backend=${result.actualBackend}\n") })
         } finally {
             image?.let { images.discard(it.uri) }
             owned.deleteRecursively()

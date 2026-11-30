@@ -96,7 +96,10 @@ class PackagePhotoBatchQualityDeviceTest {
                     for (i in listOf(0, 4)) check(actual[i] == original[i]) { "Changed energy/amount: $fixture" }
                     if (macroDraft != null) check(macroDraft.name == editor.getValue("name").jsonPrimitive.content)
                 }
-                val basisCorrect = if (macroTask) ocrLabel.basis == com.justcal.app.ocr.LabelBasis.PER_100_G else when (engine) {
+                val referenceBasis = expected.getValue("basis").jsonPrimitive.content
+                val basisCorrect = if (macroTask) {
+                    referenceBasis == "PER_100_G" && ocrLabel.basis == com.justcal.app.ocr.LabelBasis.PER_100_G
+                } else when (engine) {
                     "ocr" -> baseline["parsedLabel"]?.jsonObject?.get("basis")?.jsonPrimitive?.content == "PER_100_G"
                     "paddleocr-vl16" -> if ((hybrid == null) || !wouldEnrich) {
                         baseline["parsedLabel"]?.jsonObject?.get("basis")?.jsonPrimitive?.content == "PER_100_G"
@@ -109,6 +112,7 @@ class PackagePhotoBatchQualityDeviceTest {
                 val invented = mutableListOf<String>()
                 val recovered = mutableListOf<String>()
                 val removed = mutableListOf<String>()
+                val introducedIncorrect = mutableListOf<String>()
                 var correct = 0
                 for (i in FIELDS.indices) {
                     val value = actual[i]
@@ -119,6 +123,9 @@ class PackagePhotoBatchQualityDeviceTest {
                         value == null -> missing += FIELDS[i]
                         equal(value, target) -> correct++
                         else -> wrong += FIELDS[i]
+                    }
+                    if (original[i] == null && value != null && (target == null || !equal(value, target))) {
+                        introducedIncorrect += FIELDS[i]
                     }
                     if ((i < 4) && basisCorrect && (original[i] == null) && (target != null) && equal(value, target)) {
                         recovered += FIELDS[i]
@@ -147,6 +154,8 @@ class PackagePhotoBatchQualityDeviceTest {
                     put("missingFields", JsonArray(missing.map(::JsonPrimitive)))
                     put("inventedAbsentFields", JsonArray(invented.map(::JsonPrimitive)))
                     put("basisCorrect", basisCorrect)
+                    put("referenceBasis", referenceBasis)
+                    put("introducedIncorrectFields", JsonArray(introducedIncorrect.map(::JsonPrimitive)))
                     put("recoveredMissingNutritionFields", JsonArray(recovered.map(::JsonPrimitive)))
                     put("removedCorrectOcrFields", JsonArray(removed.map(::JsonPrimitive)))
                     put("productionCropRecoveries", if (((engine == "paddleocr-vl16") || macroTask) && wouldEnrich && independent) recovered.size else 0)
@@ -165,6 +174,7 @@ class PackagePhotoBatchQualityDeviceTest {
                     "inventedAbsentFields",
                     "recoveredMissingNutritionFields",
                     "removedCorrectOcrFields",
+                    "introducedIncorrectFields",
                 )) {
                     put(key, rows.sumOf { it.getValue(key).jsonArray.size })
                 }
@@ -184,7 +194,8 @@ class PackagePhotoBatchQualityDeviceTest {
                 (unique.getValue("unsafeNutritionBasisPhotos").jsonPrimitive.int == 0)
             val candidateGate = subset == null && numericalMinimum &&
                 (unique.getValue("removedCorrectOcrFields").jsonPrimitive.int == 0) &&
-                independent.all { it.getValue("currentPackageTaskContract").jsonPrimitive.boolean }
+                independent.all { it.getValue("currentPackageTaskContract").jsonPrimitive.boolean } &&
+                (!macroTask || cases.all { it.getValue("outcome").jsonPrimitive.content in setOf("COMPLETE", "EMPTY") })
             buildJsonObject {
                 put("variant", variant)
                 put("allFiles", totals(cases))
@@ -215,6 +226,8 @@ class PackagePhotoBatchQualityDeviceTest {
                 put("prompt", PackageMacroAssistance.PROMPT)
                 put("method", "Replay of the reviewed real native responses through the exact production macro-only consumer. No new inference is claimed for this replay. Separate fresh production-flow tests verify router/editor integration.")
                 put("gatePassed", quality.getValue("packageCandidateGatePassed"))
+                put("device", native.getValue("device"))
+                put("api", native.getValue("api"))
                 put("quality", quality)
             }
             File(root, "package-macros-gate.json").writeText(gate.toString())

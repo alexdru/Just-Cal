@@ -40,6 +40,9 @@ class ModelRuntimeDeviceTest {
                     put("revision", descriptor.revision)
                     put("taskVersion", MealRecognition.PROFILE_VERSION)
                     put("prompt", MealRecognition.PROMPT)
+                    put("device", android.os.Build.MANUFACTURER + "/" + android.os.Build.MODEL)
+                    put("api", android.os.Build.VERSION.SDK_INT)
+                    put("responseSchema", Json.parseToJsonElement(MealRecognition.schema))
                     put("cancellationRetried", cancellationRetried)
                     put("cases", JsonArray(results))
                 }.toString(),
@@ -73,7 +76,7 @@ class ModelRuntimeDeviceTest {
                 val image = images.prepare(Uri.fromFile(copy), ImageSource.CAMERA, ScanRequest(ScanMode.MEAL, 456))
                 try {
                     val raw = StringBuilder()
-                    val metrics = withTimeout(90_000) { runtime.generate(image, MealRecognition.PROMPT, false) { raw.append(it) } }
+                    val metrics = withTimeout(90_000) { runtime.generateMealName(image) { raw.append(it) } }
                     val parsed = runCatching { MealRecognition.parse(raw.toString()) }
                     val found = parsed.getOrNull()?.name.orEmpty().lowercase()
                     val correct = when (name) {
@@ -105,7 +108,7 @@ class ModelRuntimeDeviceTest {
                         delay(2_000)
                         cancelled.cancelAndJoin()
                         val afterCancel = StringBuilder()
-                        runtime.generate(image, MealRecognition.PROMPT, false) { afterCancel.append(it) }
+                        runtime.generateMealName(image) { afterCancel.append(it) }
                         check(MealRecognition.parse(afterCancel.toString()).name != null)
                         report.appendText("Cancellation joined; retry completed.\n")
                         cancellationRetried = true
