@@ -94,6 +94,13 @@ exercise the workflow when practical. Resolve introduced errors/warnings and sta
 remaining gaps precisely. Private photos, large model transfers and AI benchmarks
 require explicit scope; skipped opt-in tests are not quality passes.
 
+## Project README
+
+Keep README.md as the single bilingual README, Russian first and English second.
+Update both sections together when features change. Preserve the top, russian and
+english anchors and navigation. Refresh screenshots after significant visual changes.
+Keep version-specific history in GitHub Releases and out of the README.
+
 ## Versions, releases and completion
 
 - Edit version.properties explicitly, never derive/rewrite it from Git. Once per
