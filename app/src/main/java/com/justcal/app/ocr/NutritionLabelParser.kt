@@ -60,10 +60,23 @@ private fun formatRecognizedName(value: String): String {
 /** Context and units establish meaning. Never scans arbitrary label numbers for plausible nutrition. */
 object NutritionLabelParser {
     private const val NUMBER = "([0-9]+(?:[.,]\\s*[0-9]{1,2})?)"
-    private val per100 = Regex("(?:per\\s*|на\\s*)?100\\s*(?:g(?:rams?)?(?![a-zа-я])|г(?:рамм(?:а|ов)?)?(?:(?![a-zа-я])|(?=продукта(?![a-zа-яё]))))", RegexOption.IGNORE_CASE)
-    private val serving = Regex("(?:per\\s+(?:serving|portion)|на\\s+(?:порци[юяи]|упаковку)|в\\s+одной\\s+порции|на\\s+вс[её]\\s+блюдо)", RegexOption.IGNORE_CASE)
-    private val nutritionHeading = Regex("пищев[а-я]+\\s*(?:и\\s*энергетическ[а-я]+\\s*)?ценност[а-я]*|nutrition(?:al)?(?:\\s+(?:information|values?|facts))?", RegexOption.IGNORE_CASE)
+    private val per100 = Regex("(?<![0-9.,])(?:(per|на|в)\\s*)?100\\s*(?:g(?:rams?)?(?![a-zа-яё])|г(?:рамм(?:а|ов)?)?(?:(?![a-zа-яё])|(?=продукта(?![a-zа-яё]))))", RegexOption.IGNORE_CASE)
+    private val serving = Regex("(?:per\\s+(?:serving|portion)|serving\\s+size|размер\\s+порции|на\\s+(?:порци[юяи]|упаковку)|в\\s+(?:одной\\s+)?порции|на\\s+вс[её]\\s+блюдо)", RegexOption.IGNORE_CASE)
+    private val printedNutrientAmount = Regex("$NUMBER\\s*(?:г|g|ккал|kcal|кдж|kj)(?![a-zа-яё])", RegexOption.IGNORE_CASE)
+    private val nutritionHeading = Regex("пищев[а-я]*\\s*(?:и\\s*энергетическ[а-я]+\\s*)?ценност(?:ью|и|ь)?|nutrition(?:al)?(?:\\s+(?:information|values?|facts))?", RegexOption.IGNORE_CASE)
     private val stop = Regex("состав[: ]|ingredients?[: ]|изготовител[ья]|manufacturer|рекомендации|приготовлени[ея]|cooking|хранить|условия\\s+хранения|storage|срок\\s+годности|best\\s+before|use\\s+by", RegexOption.IGNORE_CASE)
+    private val nonTitleOpening = Regex(
+        """^[\s*«"]*(?:не\s+содержит|does\s+not\s+contain|может\s+содержать|may\s+contain|злаки[,\s]+содержащие\s+глютен|охлажд[её]нн|(?:готовое\s+)?(?:первое\s+|второе\s+)?обеденное\s+блюдо|блюдо\s+(?:первое|второе))""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val allergenNotice = Regex(
+        """продукция\s+производится\s+на\s+предприятии|продукты\s+их\s+переработки|processed\s+in\s+a\s+facility""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val culinaryTitle = Regex(
+        """(?:(?:кулинарное изделие|изделие кулинарное)[^:]{0,100}|блюдо\s+(?:первое|второе)\s+обеденное)\s*:""",
+        RegexOption.IGNORE_CASE,
+    )
     private val macro = mapOf(
         "protein" to "белк[иа]|proteins?",
         "fat" to "(?<![а-я])жир[ыа](?![а-я])|(?<![a-z])(?:total\\s+)?fat(?![a-z])",
@@ -118,19 +131,30 @@ object NutritionLabelParser {
             return field.copy(confidence = minOf(field.confidence, contextConfidence.getValue(start)))
         }
         for (header in headers) {
-            val headerEnd = minOf(text.length, header.range.last + 180)
-            val vicinity = text.substring(header.range.first, headerEnd)
-            val hundred = per100.find(vicinity)
+            val afterHeader = header.range.last + 1
+            val headerEnd = minOf(text.length, afterHeader + 180,
+                stop.find(text, afterHeader)?.range?.first ?: text.length,
+                headers.firstOrNull { it.range.first >= afterHeader }?.range?.first ?: text.length)
+            val vicinity = text.substring(afterHeader, headerEnd)
             val portion = serving.find(vicinity)
-            if (hundred != null && portion != null && portion.range.first < hundred.range.last + 50) {
-                basis = LabelBasis.AMBIGUOUS
-                continue
+            val hundred = per100.find(vicinity)?.takeUnless {
+                // A mass inside a serving declaration is not the nutrition basis.
+                portion != null && portion.range.first < it.range.first && it.groupValues[1].isEmpty()
+            }
+            if (hundred != null && portion != null) {
+                val valueStart = hundred.range.last + 1
+                val servingStart = portion.range.first
+                if (servingStart < valueStart || (servingStart < valueStart + 50 &&
+                        !printedNutrientAmount.containsMatchIn(vicinity.substring(valueStart, servingStart)))) {
+                    basis = LabelBasis.AMBIGUOUS
+                    continue
+                }
             }
             if (hundred == null) {
                 if (portion != null && basis == LabelBasis.UNKNOWN) basis = LabelBasis.PER_SERVING
                 continue
             }
-            val start = header.range.first + hundred.range.last + 1
+            val start = afterHeader + hundred.range.last + 1
             val end = minOf(text.length, start + 1000,
                 stop.find(text, start)?.range?.first ?: text.length,
                 serving.find(text, start)?.range?.first ?: text.length,
@@ -140,9 +164,9 @@ object NutritionLabelParser {
                 contextConfidence[start] = evidence(header.range.first until start, BigDecimal.ZERO).confidence
             }
         }
-        // English compact labels sometimes use just "Per 100 g" above the nutrient rows.
+        // Compact tables can open with an explicit "Per 100 g" and no nutrition heading.
         if (headers.isEmpty()) {
-            per100.findAll(text).forEach { match ->
+            per100.findAll(text).filter { it.groupValues[1].isNotEmpty() }.forEach { match ->
                 val start = match.range.last + 1
                 val end = minOf(text.length, start + 700, stop.find(text, start)?.range?.first ?: text.length,
                     serving.find(text, start)?.range?.first ?: text.length)
@@ -252,10 +276,11 @@ object NutritionLabelParser {
         val candidates = lines.filter {
             val normalized = normalize(it.text)
             it.top < bodyTop && it.confidence >= 0.8f && it.text.length in 3..140 && it.text.count(Char::isLetter) >= 3 &&
+                !nonTitleOpening.containsMatchIn(normalized) && !allergenNotice.containsMatchIn(normalized) &&
                 !Regex("[0-9]|готовая\\s+еда|вкусвилл|классика|состав|ingredients|нетто|weight|ценност|пищев|энергет|углевод|белки|жиры|ккал|кдж|крахмал|добавк|сорбат|мускат|консервант|рафинир|масло|сахар|соль|свекл|молот|высшего|пшенич|перец|nutrition|изготовител|срок|курица$|говядина$|energy|protein|fat|carb|[.]ru|штрих|издели[ея]|кулинарн", RegexOption.IGNORE_CASE).containsMatchIn(normalized) &&
                 (height == 0 || it.top < height * 0.65f) && (width == 0 || it.left < width * 0.6f)
         }
-        val first = candidates.maxByOrNull { it.height } ?: return null
+        val first = candidates.maxByOrNull { it.height } ?: return declaredCulinaryName(lines)
         val title = candidates.filter { line ->
             line.height >= first.height * 0.65f && line.height <= first.height * 1.6f &&
                 kotlin.math.abs(line.left - first.left) < first.height * 1.5f &&
@@ -264,14 +289,19 @@ object NutritionLabelParser {
         val value = title.joinToString(" ") { it.text.trim() }.replace(Regex("\\s+"), " ")
         // A one-word display category (e.g. bowl) may have its complete name in the legal title.
         if (value.split(" ").size == 1) {
-            val legalTitle = lines.firstOrNull {
-                Regex("(?:кулинарное изделие|изделие кулинарное)[^:]{0,100}:", RegexOption.IGNORE_CASE).containsMatchIn(it.text)
-            }
-            if (legalTitle != null) {
-                val name = legalTitle.text.substringAfter(':').substringBefore("МАССА", legalTitle.text.substringAfter(':')).trim()
-                if (name.length in 8..160) return LabelValue(name, legalTitle.confidence, legalTitle.text)
-            }
+            declaredCulinaryName(lines)?.let { return it }
         }
         return LabelValue(value, title.minOf { it.confidence }, title.joinToString("\n") { it.text })
+    }
+
+    private fun declaredCulinaryName(lines: List<OcrLine>): LabelValue? {
+        for (line in lines) {
+            val marker = culinaryTitle.find(line.text) ?: continue
+            val name = line.text.substring(marker.range.last + 1).substringBefore("МАССА").trim()
+            if (name.length in 8..160 && !nonTitleOpening.containsMatchIn(name)) {
+                return LabelValue(name, line.confidence, line.text)
+            }
+        }
+        return null
     }
 }

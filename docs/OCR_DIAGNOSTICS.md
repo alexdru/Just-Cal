@@ -10,7 +10,7 @@ Outcomes distinguish running, success, partial extraction, failure, cancellation
 
 Explicitly changed editor fields are compared to the OCR prefill after a successful diary save, using normalized decimal comparisons. An unchanged field is not verified ground truth. Missing-field completion differs from an explicit correction; amount eaten is a user portion adjustment, never counted as evidence of extraction error. Net-weight diagnostic correction and optional retailer/brand annotations do not modify diary records.
 
-Only explicit packaging attribution cues identify producer/brand/retailer in Russian or English. Arbitrary product titles do not imply a retailer. Unknown remains Unknown. Brand-group counts and correction frequencies are descriptive; small samples cannot establish model accuracy.
+New scans populate automatic brand groups from explicit brand labels in Russian or English. Users can still add a brand or retailer annotation. Unknown remains Unknown. Brand-group counts and correction frequencies are descriptive; small samples cannot establish model accuracy.
 
 ## Privacy and retention
 
@@ -33,3 +33,42 @@ Archive members:
 - `photos/selected-N.image`: extra explicitly picked originals, when requested.
 
 Reports expire from private cache after 24 hours on subsequent report generation. Exported external files are controlled by the user. Clear history does not delete previously saved external reports. No report is uploaded automatically.
+## OnePlus 12 report, December 2026
+
+The supplied local export contains 38 finished package scans on Android 16/17
+across Just Cal 0.24.0–0.25.1. All reached the OCR result. The elapsed median
+was 2,940 ms and p95 was 15,381 ms. Median detection, line recognition and
+parsing were 474 ms, 1,932 ms and 15 ms respectively. The three recorded
+Gemma worker deaths took 11.45–15.96 s overall and retained the OCR result.
+Two tombstones show SIGABRT in nativeCreateConversation with an unresolved
+boolean method. Both used GPU, but the missing JNI method has a direct
+minification explanation. The third attempt has no retained tombstone.
+
+The report records 30 name edits, 11 consumed-amount edits and 6/3/3/6 edits
+for energy/protein/fat/carbs. It also labels 14 scans with missing or uncertain
+fields and six with parser/basis issues. These observations identify review
+friction. The export has no independent ground truth for full accuracy or the
+weight actually eaten. Source photos and raw diagnostic data stay local.
+
+This follow-up preserves LiteRT-LM JNI lookups in release builds. Package
+parsing distinguishes compact per-100-g headers from serving weights and
+filters common disclaimers from product titles. New diagnostic brand groups
+use explicitly labeled brands. Previously stored groups and manual brand
+overrides remain available. OCR normalization uses precomputed per-channel
+values. See [Package OCR](PACKAGE_OCR.md) and [AI Models](LOCAL_AI_LAB.md).
+
+On OnePlus 7T/API 30, the minified OCR probe read the 3000×4000 rendered
+label and the debug Gemma worker passed cancellation and retry on GPU with
+the installed artifact. The saved-response macro admission replay passed.
+The minified APK mapping preserves LiteRT-LM configuration getters including
+getEnableThinking. Full minified Gemma inference on OnePlus 12 remains a
+separate device check.
+
+An ARM64 API 37 emulator ran the 23 retained normalized photos with 0.25.0
+and the 0.25.2 OCR changes. Both runs completed all 23 and returned identical
+numeric prefills, including blanks. Median line recognition was 6,003 → 5,454
+ms and median total OCR was 6,996 → 6,265 ms. This was one paired set on an
+emulator with uncontrolled host load. The timing does not establish a speedup
+on OnePlus 12. Reviewing changed titles surfaced an allergen line, which led
+to the final title filter and explicit culinary-name fallback. The follow-up
+run recovered the declared dish name on that label.

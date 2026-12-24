@@ -4,7 +4,7 @@ import java.util.Locale
 
 /** Prefixes locate regions only; truncated text is never passed to the nutrition parser. */
 internal object LabelRegionSelection {
-    private val nutrition = Regex("пищев[а-яё]*\\s+ц|nutrition|per\\s*100|на\\s*100", RegexOption.IGNORE_CASE)
+    private val nutrition = Regex("пищев[а-яё]*\\s*ц|nutrition|per\\s*100|на\\s*100", RegexOption.IGNORE_CASE)
     private val boundary = Regex("состав|ingredients|изготовител|manufacturer|рекомендац|cooking|хранить|storage|условия", RegexOption.IGNORE_CASE)
     private val important = Regex("масс|нетт|net\\s*(weight|wt)|macca|срок\\s*годности|best\\s*before|кулинар|изделие|охлажд", RegexOption.IGNORE_CASE)
 
@@ -28,8 +28,9 @@ internal object LabelRegionSelection {
         return selected
     }
 
-    fun complete(result: PackageOcrResult): Boolean {
-        val parsed = NutritionLabelParser.parse(result)
+    fun complete(result: PackageOcrResult) = complete(NutritionLabelParser.parse(result))
+
+    fun complete(parsed: ParsedNutritionLabel): Boolean {
         return parsed.basis == LabelBasis.PER_100_G &&
             listOf(parsed.name, parsed.netGrams, parsed.energyKcal, parsed.proteinGrams,
                 parsed.fatGrams, parsed.carbsGrams).all { it?.confident == true }

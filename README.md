@@ -99,9 +99,9 @@
 | --- | --- |
 | Этикетка | Если на этикетке однозначно указаны значения на 100 г, выбранная Gemma 4 E2B может дополнить пропущенные БЖУ. Калории, вес и уже прочитанные значения сохраняются даже при сбое ИИ. |
 | Фото блюда | Gemma может предложить название. Пищевую ценность и вес порции указываете вы. |
-| AI Playground | Здесь можно проверить встроенный OCR, попробовать PaddleOCR-VL-1.6 или свою совместимую модель для изображений, изучить исходный ответ и время выполнения. Эксперименты не меняют дневник. |
+| AI Playground | Здесь можно проверить встроенный OCR, попробовать SmolVLM2-500M или импортировать совместимую модель для изображений, изучить исходный ответ и время выполнения. Эксперименты не меняют дневник. |
 
-Для Gemma понадобится около **2,59 ГБ**, для PaddleOCR-VL — **1,39 ГБ**. При скачивании нужен запас в 512 МиБ. Для запуска также нужна свободная оперативная память. Совместимость и скорость зависят от устройства.
+Для Gemma понадобится около **2,59 ГБ**, для SmolVLM2 — **363 МБ**. При скачивании нужен запас в 512 МиБ. Для запуска также нужна свободная оперативная память. Совместимость и скорость зависят от устройства. Ранее установленная PaddleOCR-VL-1.6 по-прежнему доступна в Playground.
 
 <p align="center">
   <a href="docs/assets/screenshots/ru/models.webp"><img src="docs/assets/screenshots/ru/models.webp" width="30%" alt="Выбор моделей для упаковки и блюда"></a>
@@ -237,9 +237,9 @@ Under **Settings → AI Models**, download a model with pause and resume support
 | --- | --- |
 | Nutrition label | With a clear per-100-g basis, a selected Gemma 4 E2B model can fill missing macros. Calories, weight and values already read by OCR survive even if the model fails. |
 | Meal photo | Gemma can suggest a dish name. You provide the nutrition and portion weight. |
-| AI Playground | Try built-in OCR, PaddleOCR-VL-1.6 or your own compatible vision model. Inspect raw output and timings. Experiments never write to the diary. |
+| AI Playground | Try built-in OCR or SmolVLM2-500M, or import a compatible vision model. Inspect raw output and timings. Experiments never write to the diary. |
 
-Allow about **2.59 GB** for Gemma or **1.39 GB** for PaddleOCR-VL, plus a 512 MiB reserve when downloading. Running a model also requires available RAM. Compatibility and speed vary by device.
+Allow about **2.59 GB** for Gemma or **363 MB** for SmolVLM2, plus a 512 MiB reserve when downloading. Running a model also requires available RAM. Compatibility and speed vary by device. Previously installed PaddleOCR-VL-1.6 remains available in Playground.
 
 <p align="center">
   <a href="docs/assets/screenshots/en/models.webp"><img src="docs/assets/screenshots/en/models.webp" width="30%" alt="Model choices for packages and meals"></a>

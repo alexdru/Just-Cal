@@ -35,7 +35,6 @@
     <string name="ai_package_macros_and_name">Package labels: missing macros · meals: name only</string>
     <string name="ai_package_macro_suggestions">AI assistance for missing macros. Check calories and weight against the label.</string>
     <string name="ai_profile_label">Label transcription</string>
-    <string name="ai_profile_vision">Images and meals</string>
     <string name="ai_use_photo_manual">Enter manually</string>
     <string name="ai_suggestions">AI suggestions · review every field. Enter the consumed amount yourself.</string>
     <string name="ai_conflicts">OCR and model values disagree. Conflicting fields are empty; compare the original evidence.</string>

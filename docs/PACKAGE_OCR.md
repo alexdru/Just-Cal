@@ -80,6 +80,8 @@ default recognition model/color assumptions and its unrelated demo app.
   that behavior is deliberately not applied to eslav.
 - Greedy CTC removes blanks and repeated adjacent indices, preserving repeats
   separated by blanks. Confidence averages emitted character probabilities.
+- Detection and recognition use byte lookup tables for channel normalization.
+  The tables evaluate the same operations and preserve zero padding.
 - Predominantly vertical labels are rotated and detected again; low-confidence
   line crops are also evaluated at 180°. Predominantly inverted recognition
   transforms coordinates before reconstructing paragraph order.
@@ -96,6 +98,11 @@ comma/dot decimals, common Latin/Cyrillic homoglyphs, wrapped nutrient labels an
 hyphenated Russian words. It distinguishes per 100 g, per serving, ambiguous
 tables, net weight and consumed amount. Ingredients, storage/manufacturer/cooking
 sections terminate nutrition extraction. Conflicting candidates stay missing.
+Compact nutrition headings can retain an explicit 100 g basis. A serving
+weighing 100 g is kept as serving data. A longer or decimal mass cannot match
+by its numeric suffix. Product disclaimers, allergen lists and generic legal
+openings are excluded from title selection. An explicit culinary descriptor
+can supply the editable name when the main title is missing.
 
 Declared kcal take priority over kJ. kJ-only energy uses exact BigDecimal division
 by **4.184**, rounded HALF_UP to two places. No language model performs arithmetic.
@@ -193,3 +200,24 @@ Serving-only/ambiguous layouts require manual per-100-g input. Names/confidence 
 broader calibration; uncertainty remains editable rather than guessed.
 Minified real-package recognition, OnePlus 12/Android 16 and production-signed device
 execution need separate validation. Native/driver memory-cycle evidence is incomplete.
+
+### December 2026 upstream review
+
+The official PP-OCRv5 mobile detector and eslav ONNX repositories still publish
+the exact SHA-256 values of the bundled files.
+
+[PP-OCRv6](https://www.paddleocr.ai/main/en/version3.x/pipeline_usage/OCR.html)
+ships newer general detectors and recognizers. Its official recognition set is
+Chinese, Japanese, English and Latin-script languages. The
+[separate Cyrillic models](https://github.com/metrika-labs/PP-OCRv6_rec_cyrillic)
+are candidates for an ONNX/CTC dictionary compatibility check and paired
+Russian/English label corpus. The shipped mobile detector and eslav recognizer
+retain their pinned weights pending that comparison. A detector change also
+requires bounding-box/crop quality checks.
+
+[ONNX Runtime 1.32.0](https://github.com/microsoft/onnxruntime/releases/tag/v1.32.0)
+and [OpenCV 4.14/5.x](https://github.com/opencv/opencv/releases) are available.
+The Android ORT 1.32.0 ARM64 core is about 36.3 MB versus 19.3 MB in the current
+artifact. Keep the qualified OCR runtimes pending a measured package-label
+benefit and native packaging/license review. The changes here address app
+preprocessing and extraction.

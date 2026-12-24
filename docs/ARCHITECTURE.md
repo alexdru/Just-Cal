@@ -211,6 +211,8 @@ Only explicit editor Save writes food.
 ## Models, runtime and evidence
 
 The bundled catalog pins source revision, bytes/hash, license and task admissions.
+New download visibility is independent of artifact identity. A retired descriptor
+still identifies installed files and lets users complete or cancel existing transfers.
 SAF import and explicit HTTPS transfers stream into private noBackupFilesDir staging
 and atomically install validated immutable UUID directories. Legacy metadata remains
 readable/lazily validated. No automatic download, selection or inference.
@@ -224,7 +226,8 @@ Full network/OS transfer validation remains open; see [AI closeout](AI_REDESIGN_
 
 LiteRT-LM ModelInfo is inspected and closed off-main before Engine creation.
 The runtime identity used by validation, cache keys and task gates comes from the Gradle
-version catalog.
+version catalog. Release R8 rules preserve the LiteRT-LM JNI lookups from the pinned
+Android artifact. See [minified verification](RELEASING.md#local-minified-ocr-verification).
 BackendSelector intersects actual TEXT/VISION capabilities. One process-wide lease
 covers production, Playground and removal. Unknown artifacts get a fresh Engine per
 independent run. At most one allowed recoverable init fallback is attempted; malformed

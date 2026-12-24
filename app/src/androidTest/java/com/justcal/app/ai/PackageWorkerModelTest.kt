@@ -26,7 +26,7 @@ class PackageWorkerModelTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("packageWorkerModel") == "true")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        val descriptor = ModelCatalog(context).models.single { it.profile == ModelTaskProfile.GENERAL_VISION }
+        val descriptor = ModelCatalog(context).models.single { it.id == "gemma4-e2b" }
         val root = File(context.noBackupFilesDir, "local-ai-models")
         val files = ModelFiles(root)
         val original = files.list().firstOrNull { files.validation(it)?.sha256 == descriptor.sha256 }

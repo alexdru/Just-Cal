@@ -234,7 +234,7 @@ class PaddlePackageOcrEngine internal constructor(
         val resized = Mat()
         try {
             Imgproc.resize(src, resized, Size(width.toDouble(), height.toDouble()))
-            val tensor = tensor(resized, doubleArrayOf(0.485, 0.456, 0.406), doubleArrayOf(0.229, 0.224, 0.225))
+            val tensor = tensor(resized, detectionPixels)
             val (probabilities, shape) = run(session, env, tensor, longArrayOf(1, 3, height.toLong(), width.toLong()))
             return DBPostProcessor.process(probabilities, shape, 0.3f, 0.55f, 1.5f,
                 1000, false, "fast", "quad", src.rows(), src.cols())
@@ -253,7 +253,7 @@ class PaddlePackageOcrEngine internal constructor(
             Trace.beginSection("OCR.rec.$index.$stage")
             Imgproc.resize(src, resized, Size(resizedWidth.toDouble(), 48.0))
             // eslav configuration is BGR, pixel /127.5 -1; normalized padding remains zero.
-            val data = tensor(resized, doubleArrayOf(0.5, 0.5, 0.5), doubleArrayOf(0.5, 0.5, 0.5), width)
+            val data = tensor(resized, recognitionPixels, width)
             val prepUs = (System.nanoTime() - prepStart) / 1000
             val inferStart = System.nanoTime()
             val (probabilities, shape) = run(models.recognizer, env, data, longArrayOf(1, 3, 48, width.toLong()))
@@ -267,16 +267,28 @@ class PaddlePackageOcrEngine internal constructor(
         } finally { try { resized.release() } finally { Trace.endSection() } }
     }
 
-    private fun tensor(mat: Mat, mean: DoubleArray, std: DoubleArray, paddedWidth: Int = mat.cols()): FloatArray {
+    private val detectionPixels = normalizedPixels(
+        doubleArrayOf(0.485, 0.456, 0.406), doubleArrayOf(0.229, 0.224, 0.225),
+    )
+    private val recognitionPixels = normalizedPixels(
+        doubleArrayOf(0.5, 0.5, 0.5), doubleArrayOf(0.5, 0.5, 0.5),
+    )
+
+    private fun normalizedPixels(mean: DoubleArray, std: DoubleArray) = Array(3) { channel ->
+        FloatArray(256) { value -> ((value / 255.0 - mean[channel]) / std[channel]).toFloat() }
+    }
+
+    private fun tensor(mat: Mat, pixels: Array<FloatArray>, paddedWidth: Int = mat.cols()): FloatArray {
         val plane = mat.rows() * paddedWidth
         val data = FloatArray(3 * plane)
         val row = ByteArray(mat.cols() * 3)
         repeat(mat.rows()) { y ->
             mat.get(y, 0, row)
-            repeat(mat.cols()) { x ->
-                repeat(3) { channel ->
-                    data[channel * plane + y * paddedWidth + x] =
-                        (((row[x * 3 + channel].toInt() and 255) / 255.0 - mean[channel]) / std[channel]).toFloat()
+            repeat(3) { channel ->
+                val start = channel * plane + y * paddedWidth
+                val normalized = pixels[channel]
+                repeat(mat.cols()) { x ->
+                    data[start + x] = normalized[row[x * 3 + channel].toInt() and 255]
                 }
             }
         }

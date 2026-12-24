@@ -25,6 +25,7 @@ data class ModelDescriptor(
     // An artifact cannot retain production approval across runtime/task changes.
     val packageAdmission: TaskQualityAdmission? = null,
     val mealNameAdmission: TaskQualityAdmission? = null,
+    val listedForDownload: Boolean = true,
 ) {
     val url get() = "https://huggingface.co/$repository/resolve/$revision/$filename"
 

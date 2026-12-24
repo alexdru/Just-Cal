@@ -56,6 +56,40 @@ class NutritionLabelParserTest {
         assertEquals(LabelBasis.UNKNOWN, parse("Пищевая ценность 100 глюкозы:", "Белки 12,3 г").basis)
     }
 
+    @Test fun compactHeadingAndServingMassKeepSeparateBases() {
+        val compact = parse("Пищеваяценностьна100гпродукта: Белки 8 г", "Жиры 6 г",
+            "В порции 200 г: 264 ккал")
+        assertEquals(LabelBasis.PER_100_G, compact.basis)
+        assertEquals("8", compact.draft().protein)
+        assertNull(compact.energyKcal)
+
+        val serving = parse("Nutrition per serving (100 g)", "Protein 8 g", "Energy 120 kcal")
+        assertEquals(LabelBasis.PER_SERVING, serving.basis)
+        assertNull(serving.proteinGrams)
+        assertNull(serving.energyKcal)
+        assertEquals(LabelBasis.PER_SERVING, parse("Serving size 100 grams", "Protein 8 g").basis)
+        assertEquals(LabelBasis.UNKNOWN, parse("Nutrition per 1100 g", "Protein 8 g").basis)
+        assertEquals(LabelBasis.UNKNOWN, parse("Nutrition per 0.100 g", "Protein 8 g").basis)
+        assertEquals(LabelBasis.UNKNOWN,
+            parse("Пищевая ценность", "Состав: в 100 г продукта белки 8 г").basis)
+    }
+
+    @Test fun disclaimerIsNotJoinedToTheProductName() {
+        val label = parse("КУРИЦА С РИСОМ", "Не содержит консервантов",
+            "Пищевая ценность на 100 г: белки 5 г")
+        assertEquals("Курица с рисом", label.draft().name)
+    }
+
+    @Test fun explicitCulinaryNameWinsWhenOnlyAllergenAndLegalLinesAreVisible() {
+        val label = parse("Охлаждённое. Блюдо второе обеденное: Котлета из индейки",
+            "Продукция производится на предприятии, где используют арахис и молоко",
+            "Злаки, содержащие глютен, орехи, сельдерей,",
+            "соя, яйца и продукты их переработки.",
+            "Пищевая ценность на 100 г: белки 5 г")
+        assertEquals("Котлета из индейки", label.draft().name)
+        assertEquals("Охлаждённое. Блюдо второе обеденное: Котлета из индейки", label.name?.evidence)
+    }
+
     @Test fun russianDenseLabelDecimalCommasAndNetMass() {
         val label = parse("Масса нетто: 240 г", "Пищевая ценность 100 г продукта (средние значения): белки — 11 г; жиры — 6,4 г",
             "в т.ч. насыщенные жирные кислоты — 2,4 г; углеводы — 20,4 г; сахар — 1 г",

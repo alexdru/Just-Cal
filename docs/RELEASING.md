@@ -46,6 +46,15 @@ constructors by fixed names. The OpenCV addition preserves only
 default native-method rules remain in effect. A successful R8 build alone does
 not verify native calls.
 
+Keep the LiteRT-LM package rule as well. Two OnePlus 12 package-worker
+tombstones report an absent JNI boolean method in nativeCreateConversation.
+The 0.20.0 AAR lacks consumer rules, and the previous minified mapping omits
+the ThinkingConfig getter used by that call. The app applies the
+[upstream keep rule](https://github.com/google-ai-edge/LiteRT-LM/commit/66941630eff35db579aaee19acefa433341c6886)
+while retaining the runtime pinned by the current task admissions. The inspected
+0.21.0 Google Maven AAR also predates the rule packaging commit. Recheck the
+resolved AAR and the exact task gates before upgrading.
+
 The `ocrCheck` variant inherits release minification/resource shrinking and is
 non-debuggable. It uses the standard Android debug key, application ID suffix
 `.ocrcheck` and version suffix `-ocrcheck`, so it needs no production secrets

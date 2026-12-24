@@ -55,7 +55,10 @@ class DiagnosticModelsTest {
     @Test fun brandsRequireExplicitAttribution() {
         assertNull(PackagingBrand.extract("Chicken retailer salad"))
         assertEquals("Вкусная марка", PackagingBrand.extract("Бренд: Вкусная марка"))
-        assertEquals("English Foods", PackagingBrand.extract("Manufacturer: English Foods"))
+        assertNull(PackagingBrand.extract("Изготовитель: ООО Пример, Россия"))
+        assertNull(PackagingBrand.extract("Manufacturer: English Foods\nRetailer: Corner Shop"))
+        assertNull(PackagingBrand.extract("Brand:\nNutrition facts"))
+        assertEquals("English Foods", PackagingBrand.extract("Brand: English Foods"))
     }
     @Test fun cancellationIsNotSuccessOrModelFailure() {
         val stats = DiagnosticStatistics.from(listOf(scan(1, 1, "CANCELLED"), scan(2, 2, "FAILURE"), scan(3, 3, "PARTIAL")))

@@ -72,7 +72,7 @@ class FoodRecognitionRouter @Inject constructor(
         val parsingMs = (System.nanoTime() - parseStarted) / 1_000_000
         onBaseline(result, baseline, parsingMs)
         // Opting out bypasses all optional model lookup, validation, loading and inference.
-        if (!allowModel || LabelRegionSelection.complete(result)) return result to baseline
+        if (!allowModel || LabelRegionSelection.complete(baseline.label)) return result to baseline
         val (model, descriptor) = validatedPackageModel(preferences.aiModels.first()["package"])
             ?: return result to baseline
         val macroTask = descriptor.profile == ModelTaskProfile.GENERAL_VISION

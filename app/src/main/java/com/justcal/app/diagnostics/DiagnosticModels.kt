@@ -104,8 +104,8 @@ data class DiagnosticStatistics(
     }
 }
 
-/** Only explicit packaging attribution is accepted; arbitrary food titles are never brands. */
+/** Brand statistics group explicit brands, independently of legal manufacturer and retailer. */
 object PackagingBrand {
-    private val attribution = Regex("(?:изготовитель|производитель|торговая марка|бренд|manufacturer|produced by|brand|retailer)\\s*[:：]\\s*([^\\n]{2,80})", RegexOption.IGNORE_CASE)
+    private val attribution = Regex("(?<![\\p{L}\\p{N}])(?:торговая\\s+марка|бренд|brand)\\s*[:：][\\t ]*([^\\r\\n]{2,80})", RegexOption.IGNORE_CASE)
     fun extract(rawText: String): String? = attribution.find(rawText)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotBlank() }
 }

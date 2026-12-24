@@ -35,7 +35,6 @@
     <string name="ai_package_macros_and_name">Упаковки: недостающие БЖУ · еда: только название</string>
     <string name="ai_package_macro_suggestions">AI · помощь с недостающими БЖУ. Калории и массу проверьте по упаковке.</string>
     <string name="ai_profile_label">Текст этикеток</string>
-    <string name="ai_profile_vision">Изображения и еда</string>
     <string name="ai_use_photo_manual">Вручную</string>
     <string name="ai_suggestions">Подсказки AI · проверьте каждое поле. Съеденный вес укажите самостоятельно.</string>
     <string name="ai_conflicts">Данные OCR и модели расходятся. Спорные поля оставлены пустыми; сравните исходные данные.</string>

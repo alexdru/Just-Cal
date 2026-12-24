@@ -1,12 +1,14 @@
-# v0.25.1
+# v0.25.2
 
-- Restore Gemma assistance for missing macros on package labels.
+- Preserve the LiteRT-LM JNI methods required by Gemma in minified builds.
   Evidence: THIS_COMMIT
-- Restore editable dish-name suggestions from meal photos.
+- Recognize compact nutrition headings and keep serving weights separate from the per-100-g basis.
   Evidence: THIS_COMMIT
-- Show installed models in the package and meal recognition pickers.
+- Exclude common packaging disclaimers and allergen lists from suggested product names.
   Evidence: THIS_COMMIT
-- Explain when an installed model lacks approval for the current runtime.
+- Add SmolVLM2-500M for Playground and show each available model's permitted uses before download.
   Evidence: THIS_COMMIT
-- Keep the previous model choice while recognition uses its available default.
+- Keep installed PaddleOCR-VL-1.6 models accessible in Playground after retiring new catalog downloads.
+  Evidence: THIS_COMMIT
+- Group new OCR diagnostics by explicitly labeled brands instead of manufacturer addresses.
   Evidence: THIS_COMMIT

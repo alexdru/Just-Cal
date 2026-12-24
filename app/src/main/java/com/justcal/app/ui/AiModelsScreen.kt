@@ -54,7 +54,11 @@ fun AiModelsScreen(vm: AiModelsViewModel, onBack: () -> Unit) {
         it.model.id == choices[task] && vm.selectable(task, it)
     }
 
-    val available = vm.catalog.models.filter { model -> state.installed.none { it.validation?.sha256 == model.sha256 } }
+    val available = vm.catalog.models.filter { model ->
+        val transfer = transfers[model.id]
+        (model.listedForDownload || (transfer != null && transfer.phase != TransferPhase.INSTALLED)) &&
+            state.installed.none { it.validation?.sha256 == model.sha256 }
+    }
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { CalTopBar(title = { Text(stringResource(R.string.ai_models)) }, onBack = onBack, maxWidth = CalLayout.readingWidth) },
@@ -125,8 +129,7 @@ fun AiModelsScreen(vm: AiModelsViewModel, onBack: () -> Unit) {
                             Column(Modifier.calGroupedRow(index, available.size)) {
                                 CalSettingsRow(model.name, R.drawable.ic_download,
                                     subtitle = Formatter.formatFileSize(context, model.bytes) + " · " +
-                                        stringResource(if (model.profile == ModelTaskProfile.LABEL_TRANSCRIPTION)
-                                            R.string.ai_profile_label else R.string.ai_profile_vision),
+                                        stringResource(model.purposeLabel()),
                                     index = index, count = available.size) { catalogDetails = model }
                                 transfers[model.id]?.takeIf { it.phase != TransferPhase.INSTALLED }?.let { transfer ->
                                     Column(Modifier.padding(horizontal = CalSpacing.medium).padding(bottom = CalSpacing.medium),

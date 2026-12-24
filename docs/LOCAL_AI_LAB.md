@@ -9,8 +9,9 @@ FoodRecognitionRouter, editable confirmation and explicit Save.
 | Component | Installation | Supported use |
 | --- | --- | --- |
 | PP-OCRv5 detector/eslav recognizer | Bundled, 12.13 MiB | Always the offline package OCR baseline |
-| Gemma 4 E2B | Explicit download/SAF import, 2,588,147,712 bytes | Playground image inference; production tasks require runtime-specific evidence |
-| PaddleOCR-VL-1.6 | Explicit download/SAF import, 1,390,305,472 bytes | Experimental label transcription in Playground; no production admission |
+| Gemma 4 E2B | Explicit download/SAF import, 2,588,147,712 bytes | Playground, missing label macros and meal names with the pinned runtime and exact artifact |
+| SmolVLM2-500M | Explicit download/SAF import, 363,085,824 bytes | Compact image experiments in Playground |
+| PaddleOCR-VL-1.6 | Previously installed, existing transfer or explicit SAF import, 1,390,305,472 bytes | Experimental transcription in Playground |
 
 PP-OCRv5 and PaddleOCR-VL are different models/runtimes. Removing downloaded weights
 never removes bundled OCR. Exact revisions, hashes, budgets, licenses and admissions
@@ -18,6 +19,30 @@ live in [ai_models.json](../app/src/main/assets/ai_models.json). The runtime ver
 is generated from [libs.versions.toml](../gradle/libs.versions.toml). Historical package
 and meal evidence stays tied to its tested runtime. The Models screen exposes a
 production choice only when the current artifact, runtime and task match admission.
+The available model rows display those permitted uses before download. Historical
+descriptors remain available for hash matching, licenses, and existing transfers.
+
+### Catalog review, December 2026
+
+- [SmolVLM2-500M](https://huggingface.co/litert-community/SmolVLM2-500M/blob/0243cfa30742de1eb0d43e143199439b32e99260/README.md)
+  has a pinned Android-tested vision conversion and a 2048-token context. Its
+  small image token budget favors general image questions. Package transcription
+  and EN/RU food-name quality have no Just Cal admission evidence.
+- The [newer Gemma E2B build](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/tree/c6a1202a829ddd234650c1adaebfa7215c935c8b)
+  has a different content hash. Keep the artifact covered by the two current
+  quality gates. The newer universal, GPU and NPU builds need independent
+  Android compatibility and task checks.
+- [PaddleOCR-VL-1.6](https://huggingface.co/litert-community/PaddleOCR-VL-1.6)
+  has newer standard and smaller decoder-int8 artifacts. The earlier label gate
+  observed wrong nutrient values. [PaddleOCR-VL-1.8-560](https://huggingface.co/litert-community/PaddleOCR-VL-1.8)
+  improves document benchmarks and has a LiteRT-LM conversion. That file omits
+  document layout detection and its benchmark does not cover nutritional
+  quantities. Neither specialist is required for the diary or worth a featured
+  download without new label evidence.
+- [Qwen2-VL-2B](https://huggingface.co/litert-community/Qwen2-VL-2B) is a possible
+  document/VQA comparator, with multiple conversion variants and about 1.78 GB
+  of weights. The initial catalog favors one admitted general model and one
+  compact Playground candidate.
 
 ## Installation and task selection
 

@@ -101,6 +101,21 @@ class SettingsNavigationTest {
         compose.onNodeWithContentDescription(label(R.string.close)).performClick()
     }
 
+    @Test fun availableModelsShowTheirRecognitionPurposeBeforeDownload() {
+        tab(R.string.settings).performClick()
+        compose.onNodeWithText(label(R.string.ai_models)).performScrollTo()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+
+        val scroll = compose.onNodeWithTag("ai_models_scroll")
+        val candidate = hasText("SmolVLM2-500M") and hasText(label(R.string.ai_unverified), substring = true)
+        scroll.performScrollToNode(candidate)
+        compose.onNode(candidate).assertIsDisplayed().performClick()
+        compose.onNodeWithText(label(R.string.ai_download)).assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.ai_unverified)).assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithText("PaddleOCR-VL-1.6").assertDoesNotExist()
+    }
+
     @Test fun runtimeUpgradeShowsInstalledGemmaAndKeepsInactiveChoices() {
         org.junit.Assume.assumeTrue(
             androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("realAiModels") == "true",

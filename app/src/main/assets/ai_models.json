@@ -26,6 +26,20 @@
     "outputTokens": 512
   },
   {
+    "id": "smolvlm2-500m",
+    "name": "SmolVLM2-500M",
+    "repository": "litert-community/SmolVLM2-500M",
+    "revision": "0243cfa30742de1eb0d43e143199439b32e99260",
+    "filename": "SmolVLM2-500M.litertlm",
+    "bytes": 363085824,
+    "sha256": "7b432bbc0a5c54ba15ecb2f039a7711c1cfb1fe38badec01397a076b5043f74e",
+    "license": "Apache-2.0",
+    "licenseUrl": "https://huggingface.co/litert-community/SmolVLM2-500M/blob/0243cfa30742de1eb0d43e143199439b32e99260/README.md",
+    "profile": "GENERAL_VISION",
+    "contextTokens": 2048,
+    "outputTokens": 256
+  },
+  {
     "id": "paddleocr-vl16",
     "name": "PaddleOCR-VL-1.6",
     "repository": "litert-community/PaddleOCR-VL-1.6",
@@ -36,6 +50,7 @@
     "license": "Apache-2.0",
     "licenseUrl": "https://huggingface.co/litert-community/PaddleOCR-VL-1.6/blob/eb04490d43ce6197686ddc878e1093eacc7610a2/README.md",
     "profile": "LABEL_TRANSCRIPTION",
+    "listedForDownload": false,
     "contextTokens": 4096,
     "outputTokens": 1024
   }

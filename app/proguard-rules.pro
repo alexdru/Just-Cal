@@ -4,5 +4,10 @@
 -keep class ai.onnxruntime.** { *; }
 -keep class org.opencv.core.CvException { public <init>(java.lang.String); }
 
+# LiteRT-LM 0.20.0 does not ship consumer rules. JNI resolves configuration getters,
+# constructors and streaming callbacks by name. Match the upstream packaging fix:
+# https://github.com/google-ai-edge/LiteRT-LM/commit/66941630eff35db579aaee19acefa433341c6886
+-keep class com.google.ai.edge.litertlm.* { *; }
+
 # Guava uses this optional annotation for Objective-C translation.
 -dontwarn com.google.j2objc.annotations.RetainedWith
