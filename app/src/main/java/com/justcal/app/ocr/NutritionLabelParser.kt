@@ -19,22 +19,32 @@ import kotlinx.serialization.Serializable
     val carbsGrams: LabelValue? = null,
     val basis: LabelBasis = LabelBasis.UNKNOWN,
 ) {
+    /** Allow up to 0.5 g of rounding per whole-gram label value. Keep the conflicting evidence. */
+    val macroMassConflict: Boolean
+        get() = basis == LabelBasis.PER_100_G &&
+            listOf(proteinGrams, fatGrams, carbsGrams).mapNotNull { it?.takeIf(LabelValue::confident)?.value?.toBigDecimalOrNull() }
+                .fold(BigDecimal.ZERO, BigDecimal::add) > BigDecimal("101.5")
+
     /** Missing / low-confidence / unsupported-basis values remain empty, never implicit zeroes. */
-    fun draft() = FoodDraft(
-        name = formatRecognizedName(name?.takeIf { it.confident }?.value.orEmpty()),
-        energy = energyKcal?.takeIf { it.confident && basis == LabelBasis.PER_100_G }?.value.orEmpty(),
-        protein = proteinGrams?.takeIf { it.confident && basis == LabelBasis.PER_100_G }?.value.orEmpty(),
-        fat = fatGrams?.takeIf { it.confident && basis == LabelBasis.PER_100_G }?.value.orEmpty(),
-        carbs = carbsGrams?.takeIf { it.confident && basis == LabelBasis.PER_100_G }?.value.orEmpty(),
-        amount = netGrams?.takeIf { it.confident }?.value.orEmpty(),
-    )
+    fun draft(): FoodDraft {
+        val macrosUsable = basis == LabelBasis.PER_100_G && !macroMassConflict
+        return FoodDraft(
+            name = formatRecognizedName(name?.takeIf { it.confident }?.value.orEmpty()),
+            energy = energyKcal?.takeIf { it.confident && basis == LabelBasis.PER_100_G }?.value.orEmpty(),
+            protein = proteinGrams?.takeIf { it.confident && macrosUsable }?.value.orEmpty(),
+            fat = fatGrams?.takeIf { it.confident && macrosUsable }?.value.orEmpty(),
+            carbs = carbsGrams?.takeIf { it.confident && macrosUsable }?.value.orEmpty(),
+            amount = netGrams?.takeIf { it.confident }?.value.orEmpty(),
+        )
+    }
 }
 
 private val nameWord = Regex("""[\p{L}\p{M}\p{N}]+(?:[-’'][\p{L}\p{M}\p{N}]+)*""")
 
 /** Format only the editable OCR prefill; keep extracted values and evidence intact. */
 private fun formatRecognizedName(value: String): String {
-    val text = value.trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)
+    val text = value.trim().trimEnd(',', ';', ':').replace(Regex("\\s+"), " ")
+        .replace(Regex("(?<=[\\p{L}\\p{N}])«"), " «").lowercase(Locale.ROOT)
     val deduplicated = buildString {
         var previousWord: String? = null
         var end = 0
@@ -74,9 +84,12 @@ object NutritionLabelParser {
         RegexOption.IGNORE_CASE,
     )
     private val culinaryTitle = Regex(
-        """(?:(?:кулинарное изделие|изделие кулинарное)[^:]{0,100}|блюдо\s+(?:первое|второе)\s+обеденное)\s*:""",
+        """(?:блюдо\s+(?:перво[её]|второ[её])\s+обеденное|(?:перво[её]|второ[её])\s+обеденное\s+блюдо|(?:кулинарное\s+изделие|изделие\s+кулинарное)[^:]{0,100})\s*:""",
         RegexOption.IGNORE_CASE,
     )
+    private val netTitleEnd = Regex("""(?:[,;]\s*\d+(?:[.,]\d+)?\s*[гg]\s*\.?$|(?<!\p{L})(?:масса\s*нетт[оo]|вес\s*нетт[оo]|net\s*(?:weight|wt))(?!\p{L}).*)""", RegexOption.IGNORE_CASE)
+    private val meatCallout = Regex("""^(?:говядина|курица|свинина|индейка)(?:\s*,\s*(?:говядина|курица|свинина|индейка))*\.?$""", RegexOption.IGNORE_CASE)
+    private val garnishOpening = Regex("""^(?:с|со|в|под|with|in)\s+""", RegexOption.IGNORE_CASE)
     private val macro = mapOf(
         "protein" to "белк[иа]|proteins?",
         "fat" to "(?<![а-я])жир[ыа](?![а-я])|(?<![a-z])(?:total\\s+)?fat(?![a-z])",
@@ -271,37 +284,72 @@ object NutritionLabelParser {
     private fun productName(lines: List<OcrLine>, width: Int, height: Int): LabelValue? {
         if (lines.isEmpty()) return null
         // Prefer the consumer title: larger adjacent, left-aligned lines above the dense label text.
-        val bodyTop = lines.filter { Regex("состав[: ]|ingredients?[: ]|пищев|nutrition", RegexOption.IGNORE_CASE)
-            .containsMatchIn(normalize(it.text)) }.minOfOrNull { it.top } ?: Float.POSITIVE_INFINITY
-        val candidates = lines.filter {
-            val normalized = normalize(it.text)
-            it.top < bodyTop && it.confidence >= 0.8f && it.text.length in 3..140 && it.text.count(Char::isLetter) >= 3 &&
+        val bodyTop = lines.filter {
+            val text = normalize(it.text)
+            TITLE_BODY.containsMatchIn(text) || allergenNotice.containsMatchIn(text)
+        }.minOfOrNull { it.top } ?: Float.POSITIVE_INFINITY
+        val declared = declaredCulinaryName(lines)
+        val candidates = lines.filter { it.top < bodyTop && it.confidence >= 0.8f &&
+            (height == 0 || it.top < height * 0.65f) && (width == 0 || it.left < width * 0.6f)
+        }.map { it to titleText(it.text) }.filter { (_, text) ->
+            val normalized = normalize(text)
+            text.length in 3..140 && text.count(Char::isLetter) >= 3 &&
+                !meatCallout.matches(normalized) &&
                 !nonTitleOpening.containsMatchIn(normalized) && !allergenNotice.containsMatchIn(normalized) &&
-                !Regex("[0-9]|готовая\\s+еда|вкусвилл|классика|состав|ingredients|нетто|weight|ценност|пищев|энергет|углевод|белки|жиры|ккал|кдж|крахмал|добавк|сорбат|мускат|консервант|рафинир|масло|сахар|соль|свекл|молот|высшего|пшенич|перец|nutrition|изготовител|срок|курица$|говядина$|energy|protein|fat|carb|[.]ru|штрих|издели[ея]|кулинарн", RegexOption.IGNORE_CASE).containsMatchIn(normalized) &&
-                (height == 0 || it.top < height * 0.65f) && (width == 0 || it.left < width * 0.6f)
+                !TITLE_EXCLUSION.containsMatchIn(normalized)
         }
-        val first = candidates.maxByOrNull { it.height } ?: return declaredCulinaryName(lines)
-        val title = candidates.filter { line ->
+        val first = candidates.maxByOrNull { it.first.height }?.first ?: return declared
+        val title = candidates.filter { (line, _) ->
             line.height >= first.height * 0.65f && line.height <= first.height * 1.6f &&
                 kotlin.math.abs(line.left - first.left) < first.height * 1.5f &&
                 line.top <= first.bottom + first.height * 3 && line.bottom >= first.top - first.height * 3
-        }.sortedBy { it.top }.take(5)
-        val value = title.joinToString(" ") { it.text.trim() }.replace(Regex("\\s+"), " ")
-        // A one-word display category (e.g. bowl) may have its complete name in the legal title.
-        if (value.split(" ").size == 1) {
-            declaredCulinaryName(lines)?.let { return it }
+        }.sortedWith(compareBy({ it.first.top }, { it.first.left })).take(5)
+        val value = title.joinToString(" ") { it.second }.replace(Regex("\\s+"), " ")
+        // A declared name can complete a display fragment without replacing a different, complete title.
+        if (declared != null) {
+            val displayWords = nameWords(value)
+            val declaredWords = nameWords(declared.value)
+            if (displayWords.size == 1 || garnishOpening.containsMatchIn(value) ||
+                (displayWords.size in 2 until declaredWords.size && declaredWords.take(displayWords.size) == displayWords)) {
+                return declared
+            }
         }
-        return LabelValue(value, title.minOf { it.confidence }, title.joinToString("\n") { it.text })
+        return LabelValue(value, title.minOf { it.first.confidence }, title.joinToString("\n") { it.first.text })
     }
 
     private fun declaredCulinaryName(lines: List<OcrLine>): LabelValue? {
-        for (line in lines) {
-            val marker = culinaryTitle.find(line.text) ?: continue
-            val name = line.text.substring(marker.range.last + 1).substringBefore("МАССА").trim()
-            if (name.length in 8..160 && !nonTitleOpening.containsMatchIn(name)) {
-                return LabelValue(name, line.confidence, line.text)
+        for ((index, line) in lines.withIndex()) {
+            if (line.confidence < 0.8f) continue
+            val marker = culinaryTitle.findAll(line.text).lastOrNull() ?: continue
+            val tail = line.text.substring(marker.range.last + 1)
+            var name = titleText(tail)
+            val evidence = mutableListOf(line)
+            if (!netTitleEnd.containsMatchIn(tail)) {
+                for (next in lines.drop(index + 1).take(2)) {
+                    val text = titleText(next.text)
+                    if (next.confidence < 0.8f || next.points.isEmpty() || line.points.isEmpty() ||
+                        next.top < evidence.last().top || next.top - evidence.last().bottom > line.height ||
+                        kotlin.math.abs(next.left - line.left) > line.height * 1.5f ||
+                        text.isBlank() || TITLE_BODY.containsMatchIn(text) || nonTitleOpening.containsMatchIn(text) ||
+                        allergenNotice.containsMatchIn(text) || !text.any(Char::isLetter)) break
+                    val wrapped = name.endsWith('-') && next.text.firstOrNull()?.isLetter() == true
+                    if (name.isNotEmpty() && !wrapped && !garnishOpening.containsMatchIn(text)) break
+                    name = if (wrapped) name.dropLast(1) + text else listOf(name, text).filter(String::isNotBlank).joinToString(" ")
+                    evidence += next
+                    if (netTitleEnd.containsMatchIn(next.text)) break
+                }
+            }
+            if (name.length in 8..160 && !nonTitleOpening.containsMatchIn(name) && !allergenNotice.containsMatchIn(name)) {
+                return LabelValue(name.trimEnd('.', ','), evidence.minOf { it.confidence }, evidence.joinToString("\n") { it.text })
             }
         }
         return null
     }
+
+    private fun titleText(text: String) = text.replace(netTitleEnd, "").trim().trimEnd(',', ';')
+
+    private fun nameWords(text: String) = nameWord.findAll(normalize(text)).map { it.value }.toList()
+
+    private val TITLE_BODY = Regex("состав[: ]|ingredients?[: ]|пищев|nutrition|кулинарн|изделие|обеденное\\s+блюдо|блюдо\\s+(?:первое|второе)", RegexOption.IGNORE_CASE)
+    private val TITLE_EXCLUSION = Regex("[0-9%]|готовая\\s+еда|вкусвилл|классика|состав|ingredients|нетто|weight|ценност|пищев|энергет|углевод|белки|жиры|ккал|кдж|крахмал|добавк|сорбат|мускат|консервант|рафинир|масло|сахар|соль|свекл|молот|высшего|пшенич|перец|nutrition|изготовител|срок|energy|protein|fat|carb|[.]ru|штрих", RegexOption.IGNORE_CASE)
 }

@@ -72,7 +72,7 @@
 
 Сфотографируйте этикетку или выберите снимок через системный диалог. При необходимости поверните фото и проверьте, что таблица видна целиком.
 
-**Встроенный OCR работает без скачивания моделей.** OpenCV готовит изображение, а PaddleOCR PP-OCRv5 через ONNX Runtime находит и читает русский и английский текст. Правила на Kotlin отделяют значения на 100 г от данных на порцию и веса упаковки. Если основа расчёта неясна, поля могут остаться пустыми.
+**Встроенный OCR работает без скачивания моделей.** OpenCV готовит изображение, а PaddleOCR PP-OCRv5 через ONNX Runtime находит и читает русский и английский текст. OCR собирает названия из соседних строк заголовка или из явно напечатанного названия в описании продукта. Правила на Kotlin отделяют значения на 100 г от данных на порцию и веса упаковки. При сомнительной основе расчёта или невозможной сумме БЖУ соответствующие поля остаются пустыми для проверки.
 
 <p align="center">
   <a href="docs/assets/screenshots/ru/add.webp"><img src="docs/assets/screenshots/ru/add.webp" width="30%" alt="Добавление еды вручную или по фото"></a>
@@ -210,7 +210,7 @@ In **Settings → Updates**, check manually or turn off automatic checks. They�
 
 Take a picture of a label or use Android’s photo picker. Rotate the image if needed and check that the entire nutrition panel is visible.
 
-**Built-in OCR works without a model download.** OpenCV prepares the image. PaddleOCR PP-OCRv5 runs through ONNX Runtime to locate and read English and Russian text. Kotlin rules distinguish per-100-g values from serving information and package weight. When the basis is unclear, fields can stay blank.
+**Built-in OCR works without a model download.** OpenCV prepares the image. PaddleOCR PP-OCRv5 runs through ONNX Runtime to locate and read English and Russian text. OCR assembles names from adjacent title lines or an explicitly printed name in the product description. Kotlin rules distinguish per-100-g values from serving information and package weight. An unclear basis or an impossible macro total leaves the affected fields blank for review.
 
 <p align="center">
   <a href="docs/assets/screenshots/en/add.webp"><img src="docs/assets/screenshots/en/add.webp" width="30%" alt="Manual entry and photo options"></a>

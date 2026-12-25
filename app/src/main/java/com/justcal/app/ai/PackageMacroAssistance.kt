@@ -15,7 +15,7 @@ object PackageMacroAssistance {
     const val PROMPT = "Read the visible food-package label. Return only JSON with exactly these keys: productName, caloriesKcal, nutritionBasisGrams, proteinGrams, fatGrams, carbohydrateGrams, packageWeightGrams. Use the printed product name in its original language. Transcribe only clearly printed numbers. All nutrition numbers must refer to the same explicitly printed basis. Use null for missing or uncertain fields. Do not estimate, calculate, infer net weight, or substitute whole-dish calories for per-100-g values. Numeric values must be JSON numbers without units; productName is a short string or null."
 
     fun shouldRun(ocr: ParsedNutritionLabel): Boolean {
-        if (ocr.basis != LabelBasis.PER_100_G) return false
+        if (ocr.basis != LabelBasis.PER_100_G || ocr.macroMassConflict) return false
         return ocr.draft().run { listOf(protein, fat, carbs).any(String::isBlank) }
     }
 
@@ -23,7 +23,7 @@ object PackageMacroAssistance {
         require(raw.length <= 16_000)
         val response = NutritionExtraction.parse(raw)
         val base = ocr.draft()
-        val sameBasis = (ocr.basis == LabelBasis.PER_100_G) &&
+        val sameBasis = (ocr.basis == LabelBasis.PER_100_G) && !ocr.macroMassConflict &&
             (response.nutritionBasisGrams?.compareTo(BigDecimal("100")) == 0)
         fun missing(original: String, candidate: BigDecimal?): String {
             if (original.isNotBlank() || !sameBasis) return original

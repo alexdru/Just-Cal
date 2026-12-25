@@ -5,7 +5,9 @@ import com.justcal.app.domain.*
 /** Reads existing bounded evidence only. This adapter never invokes OCR or an AI runtime. */
 fun PackageScanPrefill.matchEvidence(routed: RecognitionDraft? = recognition): FoodMatchEvidence {
     fun number(value: LabelValue?, field: String, recovered: String?): MatchNumber {
-        if (field in routed?.conflicts.orEmpty()) return MatchNumber(state = MatchEvidenceState.CONFLICTING)
+        if (field in routed?.conflicts.orEmpty() || (field != "ENERGY" && label.macroMassConflict)) {
+            return MatchNumber(state = MatchEvidenceState.CONFLICTING)
+        }
         val parsed = exactHundredths(value?.value)
         if (parsed != null) return MatchNumber(parsed,
             if (value?.confident == true) MatchEvidenceState.KNOWN else MatchEvidenceState.UNCERTAIN)

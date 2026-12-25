@@ -1,14 +1,8 @@
-# v0.25.2
+# v0.25.3
 
-- Preserve the LiteRT-LM JNI methods required by Gemma in minified builds.
+- Read multiline package titles and explicitly declared culinary names.
   Evidence: THIS_COMMIT
-- Recognize compact nutrition headings and keep serving weights separate from the per-100-g basis.
+- Keep printed weights and meat callouts out of suggested product names.
   Evidence: THIS_COMMIT
-- Exclude common packaging disclaimers and allergen lists from suggested product names.
-  Evidence: THIS_COMMIT
-- Add SmolVLM2-500M for Playground and show each available model's permitted uses before download.
-  Evidence: THIS_COMMIT
-- Keep installed PaddleOCR-VL-1.6 models accessible in Playground after retiring new catalog downloads.
-  Evidence: THIS_COMMIT
-- Group new OCR diagnostics by explicitly labeled brands instead of manufacturer addresses.
+- Leave conflicting macro fields blank when their reported total exceeds 100 g after rounding allowance.
   Evidence: THIS_COMMIT

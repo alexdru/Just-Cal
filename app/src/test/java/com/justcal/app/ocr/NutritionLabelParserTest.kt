@@ -90,6 +90,33 @@ class NutritionLabelParserTest {
         assertEquals("Охлаждённое. Блюдо второе обеденное: Котлета из индейки", label.name?.evidence)
     }
 
+    @Test fun followsDeclaredNameOntoTheNextLineAndStopsAtNetWeight() {
+        val label = parse("Охлаждённое. Блюдо второе обеденное:",
+            "Курица в сливочном соусе", "С гречкой. Масса нетто: 230 г",
+            "Состав: курица, рис", "Пищевая ценность 100 г: белки 5 г")
+        assertEquals("Курица в сливочном соусе с гречкой", label.draft().name)
+        assertEquals("230", label.draft().amount)
+        assertEquals("5", label.draft().protein)
+    }
+
+    @Test fun keepsDisplayTitleAndGarnishWithoutWeightOrMeatCallout() {
+        val label = parse("СУП-ПЮРЕ«СЫРНЫЙ»", "С ГРЕНКАМИ, 260 Г",
+            "КУРИЦА, СВИНИНА", "ИЗДЕЛИЕ КУЛИНАРНОЕ ОХЛАЖДЁННОЕ: суп-пюре на основе картофеля",
+            "Пищевая ценность 100 г: белки 5 г")
+        assertEquals("Суп-пюре «сырный» с гренками", label.draft().name)
+    }
+
+    @Test fun impossibleMacroTotalRetainsEvidenceWithoutPrefillingNumbers() {
+        val label = parse("%DV* Amount/Serving", "Nutrition per 100 g", "Protein 55 g",
+            "Fat 76 g", "Carbohydrates 1.2 g", "Energy 293 kcal")
+        assertNull(label.name)
+        assertTrue(label.macroMassConflict)
+        assertEquals("76", label.fatGrams?.value)
+        assertEquals(listOf("", "", ""), label.draft().run { listOf(protein, fat, carbs) })
+        assertEquals("293", label.draft().energy)
+        assertFalse(parse("Nutrition per 100 g", "Protein 34 g", "Fat 33 g", "Carbs 34 g").macroMassConflict)
+    }
+
     @Test fun russianDenseLabelDecimalCommasAndNetMass() {
         val label = parse("Масса нетто: 240 г", "Пищевая ценность 100 г продукта (средние значения): белки — 11 г; жиры — 6,4 г",
             "в т.ч. насыщенные жирные кислоты — 2,4 г; углеводы — 20,4 г; сахар — 1 г",

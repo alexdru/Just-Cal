@@ -14,6 +14,8 @@ import com.justcal.app.camera.PreparedImage
 import com.justcal.app.camera.ScanMode
 import com.justcal.app.camera.ScanRequest
 import com.justcal.app.ocr.NutritionLabelParser
+import com.justcal.app.ocr.OcrCandidateFiles
+import com.justcal.app.ocr.OcrRuntimeConfig
 import com.justcal.app.ocr.PackageOcrResult
 import com.justcal.app.ocr.PackageScanPrefill
 import com.justcal.app.ocr.PaddlePackageOcrEngine
@@ -50,6 +52,18 @@ class PackagePhotoBatchDeviceTest {
         val runId = args.getString("batchRun") ?: "2026-10-28"
         require(runId.matches(Regex("[A-Za-z0-9-]+")))
         val context = instrumentation.targetContext
+        val packageAssistance = args.getString("batchPackageAssistance") == "true"
+        val compareV6 = args.getString("batchOcrModel") == "v6-tiny-cyrillic"
+        require(!compareV6 || engine == "ocr")
+        require(!packageAssistance || (engine == "ocr" && !compareV6))
+        val candidateFiles = if (compareV6) {
+            val directory = File(context.getExternalFilesDir(null), "ocr-v6-fixture")
+            val detector = File(directory, "det.onnx")
+            val recognizer = File(directory, "rec.onnx")
+            check(sha256(detector) == "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8")
+            check(sha256(recognizer) == "d771f6c56dcab919552b7e2e86aa502a8aec465d186cb72a47022afd8a829559")
+            OcrCandidateFiles(detector, recognizer, File(directory, "characters.json"))
+        } else null
         val fixtures = File(context.getExternalFilesDir(null), "package-batch-fixtures")
         val selected = args.getString("batchCases")?.split(',')?.toSet()
         val files = fixtures.walkTopDown().filter {
@@ -59,10 +73,15 @@ class PackagePhotoBatchDeviceTest {
         val root = File(context.getExternalFilesDir(null), "package-batch-results/$runId")
         val output = File(root, variant).apply { mkdirs() }
         val images = ImagePreprocessor(context)
-        val ocr = PaddlePackageOcrEngine(context, images)
+        val ocr = PaddlePackageOcrEngine(context, images, OcrRuntimeConfig(candidateFiles = candidateFiles))
         val catalog = ModelCatalog(context)
         val store = LocalModelStore(context, LiteRtModelInspector(), catalog)
         val runtime = LiteRtLocalAiEngine(context, store, images)
+        val assistance = if (packageAssistance) {
+            val approved = catalog.models.single { it.id == "gemma4-e2b" }
+            store.list().single { approved.supportsRecognition("package", store.validate(it)) }
+        } else null
+        val worker = assistance?.let { PackageInferenceClient(context) }
         val model = if (engine == "ocr") null else {
             store.list().firstOrNull { store.validate(it).catalogId == engine }
                 ?: error("Requested pinned model is not installed")
@@ -94,11 +113,38 @@ class PackagePhotoBatchDeviceTest {
                     if (turns != null) image = image.withClockwiseQuarterTurns(turns)
                     if (engine == "ocr") {
                         val result = ocr.recognize(images.verify(image))
+                        sampledNativeHeapBytes = android.os.Debug.getNativeHeapAllocatedSize()
+                        sampledProcessPssKiB = android.os.Debug.getPss()
                         val label = NutritionLabelParser.parse(result)
                         val (name, energy, protein, fat, carbs, amount) = label.draft()
+                        var assistStatus = "SKIPPED"
+                        var attempt: com.justcal.app.diagnostics.DiagnosticAiAttempt? = null
+                        var assisted: com.justcal.app.domain.RecognitionDraft? = null
+                        if (worker != null && assistance != null && PackageMacroAssistance.shouldRun(label)) {
+                            crop = LabelImageCropper(images).crop(image, result)
+                            crop?.let { nutritionImage ->
+                                try {
+                                    attempt = worker.generate(assistance, nutritionImage) { stage -> attempt = stage }
+                                    assisted = PackageMacroAssistance.merge(label, requireNotNull(attempt?.rawOutput))
+                                    assistStatus = "COMPLETED"
+                                } catch (deadline: TimeoutCancellationException) {
+                                    currentCoroutineContext().ensureActive()
+                                    assistStatus = "DEADLINE"
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    assistStatus = failure.javaClass.simpleName
+                                }
+                            }
+                        }
                         payload = buildJsonObject {
                             put("ocrResult", Json.encodeToJsonElement(PackageOcrResult.serializer(), result))
                             put("parsedLabel", Json.encodeToJsonElement(com.justcal.app.ocr.ParsedNutritionLabel.serializer(), label))
+                            if (packageAssistance) {
+                                put("assistanceStatus", assistStatus)
+                                put("assistanceAttempt", Json.encodeToJsonElement(attempt))
+                                put("assisted", Json.encodeToJsonElement(assisted))
+                            }
                             put(
                                 "editor",
                                 buildJsonObject {
@@ -203,7 +249,8 @@ class PackagePhotoBatchDeviceTest {
                     put("quarterTurns", turns ?: 0)
                     put("device", Build.MANUFACTURER + "/" + Build.MODEL)
                     put("api", Build.VERSION.SDK_INT)
-                    put("runtimeVersion", if (engine == "ocr") "bundled-PP-OCRv5" else AI_RUNTIME_VERSION)
+                    put("runtimeVersion", if (compareV6) "candidate-PP-OCRv6-tiny-cyrillic"
+                        else if (engine == "ocr") "bundled-PP-OCRv5" else AI_RUNTIME_VERSION)
                     put("artifactHash", validation?.sha256?.let(::JsonPrimitive) ?: JsonNull)
                     put("revision", descriptor?.revision?.let(::JsonPrimitive) ?: JsonNull)
                     put(

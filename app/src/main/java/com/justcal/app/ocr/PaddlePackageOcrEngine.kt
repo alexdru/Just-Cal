@@ -194,7 +194,9 @@ class PaddlePackageOcrEngine internal constructor(
     }
 
     private fun loadModels(environment: OrtEnvironment): Models {
-        val dictionary = context.assets.open("ocr/eslav/characters.json").bufferedReader().use {
+        val candidate = config.candidateFiles
+        val dictionary = (candidate?.dictionary?.inputStream()
+            ?: context.assets.open("ocr/eslav/characters.json")).bufferedReader().use {
             Json.decodeFromString<List<String>>(it.readText())
         }
         return OrtSession.SessionOptions().use { options ->
@@ -202,9 +204,11 @@ class PaddlePackageOcrEngine internal constructor(
             options.setInterOpNumThreads(1)
             options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
             options.setCPUArenaAllocator(false)
-            val detector = model(environment, options, "ocr/det/inference.onnx")
+            val detector = candidate?.let { environment.createSession(it.detector.absolutePath, options) }
+                ?: model(environment, options, "ocr/det/inference.onnx")
             try {
-                val recognizer = model(environment, options, "ocr/eslav/inference.onnx")
+                val recognizer = candidate?.let { environment.createSession(it.recognizer.absolutePath, options) }
+                    ?: model(environment, options, "ocr/eslav/inference.onnx")
                 try {
                     checkShape(detector, recognition = false, dictionary.size)
                     checkShape(recognizer, recognition = true, dictionary.size)
@@ -236,8 +240,10 @@ class PaddlePackageOcrEngine internal constructor(
             Imgproc.resize(src, resized, Size(width.toDouble(), height.toDouble()))
             val tensor = tensor(resized, detectionPixels)
             val (probabilities, shape) = run(session, env, tensor, longArrayOf(1, 3, height.toLong(), width.toLong()))
-            return DBPostProcessor.process(probabilities, shape, 0.3f, 0.55f, 1.5f,
-                1000, false, "fast", "quad", src.rows(), src.cols())
+            val candidate = config.candidateFiles != null
+            return DBPostProcessor.process(probabilities, shape, if (candidate) 0.2f else 0.3f,
+                if (candidate) 0.4f else 0.55f, if (candidate) 1.4f else 1.5f,
+                if (candidate) 3000 else 1000, false, "fast", "quad", src.rows(), src.cols())
         } finally { resized.release() }
     }
 

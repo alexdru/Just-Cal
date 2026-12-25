@@ -102,7 +102,16 @@ Compact nutrition headings can retain an explicit 100 g basis. A serving
 weighing 100 g is kept as serving data. A longer or decimal mass cannot match
 by its numeric suffix. Product disclaimers, allergen lists and generic legal
 openings are excluded from title selection. An explicit culinary descriptor
-can supply the editable name when the main title is missing.
+can supply the editable name when the main title is missing or incomplete.
+The description may continue onto a nearby, aligned line. Printed weight
+markers end the title. A freestanding list of meat types is a callout, while
+nearby title lines continue to supply parts of the product name.
+
+If confident OCR macros exceed 101.5 g per 100 g together, the editor leaves
+the three macro fields blank. The 1.5 g allowance covers up to 0.5 g of
+rounding per field. Raw OCR and parsed evidence are retained. Food matching
+treats these values as conflicting and package AI skips macro completion for
+that scan. Energy and explicitly read net weight are independent of this guard.
 
 Declared kcal take priority over kJ. kJ-only energy uses exact BigDecimal division
 by **4.184**, rounded HALF_UP to two places. No language model performs arithmetic.
@@ -221,3 +230,47 @@ The Android ORT 1.32.0 ARM64 core is about 36.3 MB versus 19.3 MB in the current
 artifact. Keep the qualified OCR runtimes pending a measured package-label
 benefit and native packaging/license review. The changes here address app
 preprocessing and extraction.
+
+### PP-OCRv6 paired device comparison
+
+The local opt-in batch accepts the [official tiny detector](https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_det_onnx/tree/2ba1506c0380b8f0b03dd142459aac66d4421f6c)
+and [Metrika Labs' tiny Cyrillic recognizer](https://huggingface.co/metrika-labs/PP-OCRv6_tiny_rec_cyrillic_onnx/tree/4c81739cc05ca5e0c03e5718d97030b2c450759e).
+Put the pinned ONNX files in the debug external files subdirectory
+ocr-v6-fixture as det.onnx and rec.onnx. Serialize the recognizer's
+PostProcess.character_dict from inference.yml in order as characters.json
+with a final space entry. The existing PackagePhotoBatchDeviceTest selects
+the candidate with batchOcrModel=v6-tiny-cyrillic. Use a separate batchRun
+from the bundled-model run. Android checks tensor shape and class count
+against the dictionary.
+
+On OnePlus 7T/API 30, both pipelines completed six independently reviewed
+Russian labels and the public [SPAM Less Sodium photo](https://commons.wikimedia.org/wiki/File:Spam_Can_Nutritional_Label.jpg).
+Median init / detection / recognition / total were 236 / 1,164 / 4,273 /
+5,855 ms for v5 and 80 / 823 / 1,520 / 2,635 ms for v6. Median post-call app
+PSS was 188,274 versus 183,411 KiB. These are sequential runs and post-call
+samples. Initialization includes reading v5 assets into the adapter and
+opening the v6 files by path, so it includes a loader difference.
+
+| Printed Russian control fields | v5 | v6 |
+| --- | ---: | ---: |
+| kcal | 5/6 | 5/6 |
+| Protein | 4/6 | 4/6 |
+| Fat | 4/6 | 3/6 |
+| Carbohydrates | 5/6 | 3/6 |
+| Net mass | 3/4 | 2/4 |
+| Exact visible name | 1/5 | 1/5 |
+
+The v6 run read a visible fat value of 7.6 g as 76 g. On the English photo,
+v5 read “Serv.Size 2 oz. (56g)” and “Calories 180”; v6 damaged the serving
+line and omitted units in some nutrient rows. Neither supplied numeric
+per-100-g prefills. Keep v5 for its stronger field extraction on these labels.
+The final macro-total guard keeps the conflicting 76 g reading available
+as evidence while suppressing the impossible group in the editor.
+
+The ARM64 API 37 emulator also ran both OCR variants on the SPAM photo and
+[Tcoe33's Little Hug label photo](https://commons.wikimedia.org/wiki/File:Nutrition_facts_2014-03-17_08-47.jpg).
+Both left per-100-g values blank. Bundled v5 classified Little Hug as
+serving-based, and v6 left the basis unknown. Neither recovered a complete
+name in these two English back-label photographs. These checks cover
+serving safety and runtime compatibility on one English example of each
+package, with no English per-100-g accuracy estimate.

@@ -78,6 +78,27 @@ synthetic result and remaining OnePlus 12 qualification are documented in
 [PACKAGE_OCR.md](PACKAGE_OCR.md). The rendered-label check does not replace
 real-package accuracy or normal diary-flow tests.
 
+To exercise the isolated Gemma worker in the same minified APK, place the
+pinned catalog file at the ocrCheck app's external files path as
+gemma-probe.litertlm and add the instrumentation argument -e gemma true.
+The probe reuses a validated pinned installation if present, or checks the
+staged file's size and SHA-256 before importing a disposable copy. It
+backgrounds the activity and cancels one initialized worker, then
+requires two completed runs in fresh worker processes before reporting
+MINIFIED_GEMMA_OK. Remove the staged external file after the check.
+For an emulator without the device GPU delegate, -e gemmaCpuWarmup true
+first exercises the same minified JNI adapter with explicit CPU and records
+the normal AUTO preference for the subsequent worker. That result covers
+the CPU path. OnePlus GPU qualification uses the default probe mode.
+
+The 0.25.3 ocrCheck probe reported MINIFIED_GEMMA_OK on OnePlus 7T/API 30.
+It cancelled one initialized worker after backgrounding, then completed two
+independently initialized GPU workers. Inference took 27,258 and 21,550 ms
+after initialization of 6,021 and 6,013 ms. Worker PSS sampled at inference
+entry was 1,764,891 and 1,759,820 KiB. These snapshots do not establish peak
+memory or long-run stability. The original OnePlus 12 GPU/build combination
+still requires the same device check.
+
 ## One-time signing setup
 
 If you already created the release key, keep it; do not generate a replacement. For first-time setup only, create it outside the repository using a JDK's `keytool`:

@@ -39,7 +39,11 @@ class OcrDiagnosticSession @Inject constructor(private val repository: OcrDiagno
             val uncertain = mapOf("NAME" to label.name, "NET_WEIGHT" to label.netGrams,
                 "ENERGY" to label.energyKcal, "PROTEIN" to label.proteinGrams, "FAT" to label.fatGrams, "CARBS" to label.carbsGrams)
                 .filterValues { it != null && !it.confident }.keys.toList()
-            val ambiguous = uncertain + if (label.basis.name in listOf("AMBIGUOUS", "PER_SERVING", "UNKNOWN")) listOf("NUTRITION_BASIS") else emptyList()
+            val ambiguous = uncertain + when {
+                label.macroMassConflict -> listOf("MACRO_MASS_TOTAL")
+                label.basis.name in listOf("AMBIGUOUS", "PER_SERVING", "UNKNOWN") -> listOf("NUTRITION_BASIS")
+                else -> emptyList()
+            }
             val confidence = result.lines.map { it.confidence }.filter { it.isFinite() }
             repository.record(repository.metadata(id, timestamp, if (origin == "PLAYGROUND") "EXPERIMENT" else if (missing.isEmpty() && ambiguous.isEmpty()) "SUCCESS" else "PARTIAL", elapsed()).copy(
                 origin = origin, initializationMs = result.metrics.initializationMs, detectionMs = result.metrics.detectionMs,
@@ -48,7 +52,12 @@ class OcrDiagnosticSession @Inject constructor(private val repository: OcrDiagno
                 confidenceMean = confidence.takeIf { it.isNotEmpty() }?.average()?.toFloat(),
                 confidenceMin = confidence.minOrNull(), confidenceMax = confidence.maxOrNull(),
                 missingFields = missing, ambiguousFields = ambiguous,
-                errors = if (ambiguous.isNotEmpty()) listOf("PARSER_UNSUPPORTED_OR_AMBIGUOUS_BASIS") else if (missing.isNotEmpty()) listOf("MISSING_OR_UNCERTAIN_FIELDS") else emptyList(),
+                errors = when {
+                    label.macroMassConflict -> listOf("PARSER_MACRO_MASS_CONFLICT")
+                    ambiguous.isNotEmpty() -> listOf("PARSER_UNSUPPORTED_OR_AMBIGUOUS_BASIS")
+                    missing.isNotEmpty() -> listOf("MISSING_OR_UNCERTAIN_FIELDS")
+                    else -> emptyList()
+                },
                 productName = draft.name.takeIf { detailed && it.isNotBlank() },
                 brand = if (detailed) PackagingBrand.extract(prefill.rawText) else null,
                 rawText = prefill.rawText.takeIf { detailed }, parsedFields = if (detailed) fields else emptyMap(),

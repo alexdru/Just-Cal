@@ -72,3 +72,50 @@ emulator with uncontrolled host load. The timing does not establish a speedup
 on OnePlus 12. Reviewing changed titles surfaced an allergen line, which led
 to the final title filter and explicit culinary-name fallback. The follow-up
 run recovered the declared dish name on that label.
+
+### Follow-up on the 30 edited names
+
+The editor recorded 15 direct corrections, 11 history substitutions,
+three catalog substitutions and one completion of a blank. Those actions
+describe how the user changed a value. Comparing the OCR text with the
+edited name gives the following primary causes. Some edits have secondary
+causes, so the counts use one primary category per edit.
+
+| Primary cause | Count | Observed pattern |
+| --- | ---: | --- |
+| OCR transcription or omission | 6 | Glued words, substituted letters, or a missing title word |
+| Title selection | 13 | Readable title fragments lost, repeated description included, or a standalone callout selected |
+| Parsing or display cleanup | 10 | Split declared names, prefixed category text, quotes or terminal punctuation |
+| AI-caused name errors | 0 | This package assistance profile writes suggestions for missing macros only |
+| Intentional naming | 1 | User reduced a longer printed dish description to a shorter diary name |
+
+The 14 history/catalog substitutions illustrate the value of the existing
+explicit Smart Food Matching action. Substitutions can express a local
+naming convention, so they remain separate from label ground truth. Matching
+continues to require an explicit choice.
+
+On the 23 photos retained by the export, a paired API 37 ARM64 emulator run
+completed 23/23 images with both 0.25.2 and 0.25.3. Twenty of those photos
+had an edited name in the export. Exact agreement with the edited name
+rose from 3/20 to 9/20 after normalizing case, ё, quotes and punctuation
+while preserving word boundaries. This measures agreement with the diary
+edit, including deliberate naming and saved-food substitutions. It is not
+an independent title-accuracy estimate. Blank suggested titles fell from
+two to one across the 23 photos. In particular, explicit multiline names
+recovered missing side dishes and stopped at printed weight markers. Glued
+OCR words, absent title words and partial titles still occur.
+
+The paired runs produced the same numeric editor values on all 23 photos.
+Both supplied 19 values for each of energy, protein, fat and carbs, and
+15 package weights. The unchanged values have no independent annotation in
+this export. Median OCR init / detection / recognition / total on this
+emulator were 111 / 707 / 6,693 / 8,593 ms and 105 / 621 / 4,950 / 5,766 ms.
+These are sequential runs under changing host load, with no speed claim for
+OnePlus 12.
+
+On the 23 rerun photos, the current OCR produced no case with both a
+per-100-g basis and a blank macro. The admitted hybrid would therefore
+return exactly the OCR prefills. This is a replay of the current
+eligibility decision from saved OCR results, with no new model calls on
+these photos. The original export's worker failures came from earlier
+scans and preprocessing. See [the independent macro evidence](LOCAL_AI_LAB.md#oneplus-7t-follow-up-model-comparison).

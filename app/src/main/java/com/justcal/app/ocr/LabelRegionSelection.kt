@@ -31,7 +31,7 @@ internal object LabelRegionSelection {
     fun complete(result: PackageOcrResult) = complete(NutritionLabelParser.parse(result))
 
     fun complete(parsed: ParsedNutritionLabel): Boolean {
-        return parsed.basis == LabelBasis.PER_100_G &&
+        return parsed.basis == LabelBasis.PER_100_G && !parsed.macroMassConflict &&
             listOf(parsed.name, parsed.netGrams, parsed.energyKcal, parsed.proteinGrams,
                 parsed.fatGrams, parsed.carbsGrams).all { it?.confident == true }
     }

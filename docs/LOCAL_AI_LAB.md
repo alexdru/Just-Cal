@@ -44,6 +44,68 @@ descriptors remain available for hash matching, licenses, and existing transfers
   of weights. The initial catalog favors one admitted general model and one
   compact Playground candidate.
 
+### OnePlus 7T follow-up model comparison
+
+The pinned SmolVLM2 file was downloaded in full, checked against its
+catalog SHA-256, imported and run on LiteRT-LM 0.20.0 GPU. The on-device
+HTTPS repository attempts on the 7T and API 37 emulator failed at DNS, so
+the verified file was downloaded on the host for the import test. The model was substantially
+lighter in these runs, with about 1.3 million KiB post-call app PSS versus
+2.4–2.6 million KiB for the two Gemma artifacts. PSS is a process snapshot,
+with GPU-driver allocations and leak behavior outside its scope.
+
+- SmolVLM2 completed two Russian label calls in 7.3 and 9.9 s. It
+  mislabeled a whole-dish calorie count as 374 kg, supplied an invented
+  name and produced repetitive text on the other label. It identified
+  pizza, marked an apple as not a single dish and classified a bus as food.
+  Keep its Playground role.
+- The newer universal Gemma E2B artifact, pinned to hash prefix 3bbd6af6,
+  inspected and ran on 0.20.0. It correctly named pizza and apple and
+  rejected a bus under the experimental meal prompt. In free-form label
+  transcription it transcribed all four numeric fields on one photo and
+  only net weight on the other. The second photo's 80 kcal became 1000
+  kcal, and all three macros were wrong. No production admission follows
+  from this experiment.
+- In the three-photo meal smoke, median GPU inference was 2.67 s for
+  SmolVLM2, 6.25 s for the candidate Gemma, and 6.68 s for catalog Gemma.
+  The catalog Gemma's production structured-output test and exact
+  admission evidence remain the comparison for production. The shared
+  free-form experiment did not apply schema-constrained decoding.
+
+Admission still requires measured task benefit for the exact artifact,
+runtime and profile. Installed image-smoke metadata is independent of
+selection eligibility. Static context must fit the current runtime's
+4,096-token allocation limit, and the adapter currently uses matching
+CPU/CPU or GPU/GPU backends. Neither test justified relaxing these bounds
+or admitting whole-label AI replacements.
+
+For comparison, the existing independent-view [Gemma macro gate](ai-verification/2026-12-01/package-macros-gate.json)
+contains 41 views and 196 printed numeric fields. The admitted merge
+improved 132/196 correct OCR values to 145/196 with 13 correct missing-field
+recoveries, zero wrong additions and zero replacements of correct OCR
+values. That reviewed corpus supports the current narrow admission.
+On the 23 new diagnostic-photo replays, current OCR left no macro blank
+in a per-100-g block, so hybrid eligibility would skip inference on all
+23. These two observations use different samples and answer different
+questions.
+
+A fresh CPU hybrid run on the ARM64 API 37 emulator used two independently
+reviewed Russian labels and two retained diagnostic photos from the cases
+that had package-worker failures in the original export. The Russian
+controls improved from 3/10 to 4/10 printed numerical fields. Gemma recovered
+23 g of carbohydrates on one label, leaving 273.5 kcal, 14.1 g of protein
+and 13.9 g of fat intact. The 255 g package weight stayed blank. The other
+control lacked a reliable basis and remained blank. Both diagnostic
+photos skipped the model. The successful worker request took 298 ms to
+initialize and 11,910 ms for inference. Its production report has no
+worker PSS sample. A separate raw CPU smoke on the same independent photo
+sampled 2,400,715 KiB post-call app PSS and 198,436 KiB after unload.
+
+The diagnostic batch supports batchPackageAssistance=true with the
+installed admitted Gemma. Each report retains baseline editor fields,
+whether a worker ran, its measured attempt and the merged suggestion
+when available. Use a separate batchRun so the baseline stays available.
+
 ## Installation and task selection
 
 Settings → AI Models offers installed files, pinned catalog downloads and Android

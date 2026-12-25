@@ -129,15 +129,20 @@ class ModelRuntimeDeviceTest {
         val downloads = ModelDownloadRepository(context, catalog, store)
         val images = ImagePreprocessor(context)
         val modelId = args.getString("modelId") ?: "gemma4-e2b"
-        val descriptor = catalog.models.single { it.id == modelId }
-        var model = store.list().firstOrNull { runCatching { store.validate(it).sha256 == descriptor.sha256 }.getOrDefault(false) }
-        val supplied = File(context.getExternalFilesDir(null), "model-fixtures/${descriptor.filename}")
+        val candidateHash = args.getString("candidateSha256")
+        require(candidateHash == null || candidateHash.matches(Regex("[a-f0-9]{64}")))
+        require(modelId.matches(Regex("[a-z0-9-]+")))
+        val descriptor = if (candidateHash == null) catalog.models.single { it.id == modelId } else null
+        val expectedHash = candidateHash ?: requireNotNull(descriptor).sha256
+        val supplied = File(context.getExternalFilesDir(null), "model-fixtures/${descriptor?.filename ?: "$modelId.litertlm"}")
+        var model = store.list().firstOrNull { runCatching { store.validate(it).sha256 == expectedHash }.getOrDefault(false) }
         if (model == null && supplied.isFile) {
             model = supplied.inputStream().use { ModelFiles(File(context.noBackupFilesDir, "local-ai-models"))
-                .import(descriptor.filename, descriptor.bytes, it) {} }
-            check(store.validate(model).sha256 == descriptor.sha256)
+                .import(supplied.name, descriptor?.bytes ?: supplied.length(), it,
+                    validate = { file -> LiteRtModelInspector().inspect(file, expectedHash) }) {} }
         }
         if (model == null) {
+            check(descriptor != null) { "A candidate requires a supplied, hash-pinned local file" }
             downloads.queue(modelId)
             downloads.transfer(modelId)
             check(downloads.state.value[modelId]?.phase == TransferPhase.INSTALLED) { downloads.state.value[modelId].toString() }
@@ -153,13 +158,19 @@ class ModelRuntimeDeviceTest {
         try {
             val init = runtime.load(model, backend)
             instrumentation.sendStatus(0, Bundle().apply { putString("stream", "\n$modelId init: $init ms\n") })
-            val selectedCases = args.getString("aiCases")?.split(',')?.map(String::toInt) ?: listOf(1, 2, 3)
-            for (index in selectedCases) {
-                val fixture = File(context.getExternalFilesDir(null), "ocr-fixtures/case$index.jpg")
+            val mealFixtures = args.getString("aiMealFixtures")?.split(',')
+            require(mealFixtures == null || mealFixtures.all { it.matches(Regex("[a-z0-9-]+\\.jpg")) })
+            val cases = mealFixtures?.map { "meal-fixtures/$it" }
+                ?: (args.getString("aiCases")?.split(',')?.map(String::toInt) ?: listOf(1, 2, 3))
+                    .map { "ocr-fixtures/case$it.jpg" }
+            for (relative in cases) {
+                val fixture = File(context.getExternalFilesDir(null), relative)
+                val case = fixture.nameWithoutExtension
                 check(fixture.isFile) { "Supplied package fixture unavailable" }
                 val copy = images.newCaptureFile()
                 fixture.copyTo(copy)
-                val image = images.prepare(Uri.fromFile(copy), ImageSource.CAMERA, ScanRequest(ScanMode.PACKAGE, 456))
+                val image = images.prepare(Uri.fromFile(copy), ImageSource.CAMERA,
+                    ScanRequest(if (mealFixtures == null) ScanMode.PACKAGE else ScanMode.MEAL, 456))
                 var crop: PreparedImage? = null
                 try {
                     if (args.getString("aiCrops") == "true") {
@@ -169,18 +180,19 @@ class ModelRuntimeDeviceTest {
                         check(crop != null) { "Reliable nutrition block unavailable" }
                     }
                     val raw = StringBuilder()
-                    val prompt = if (descriptor.profile == ModelTaskProfile.LABEL_TRANSCRIPTION) "OCR:"
+                    val prompt = if (mealFixtures != null) MealRecognition.PROMPT
+                        else if (descriptor?.profile == ModelTaskProfile.LABEL_TRANSCRIPTION) "OCR:"
                         else "Read the visible product name, nutrition per 100 g, and net weight. Transcribe exact label text and numbers. Do not estimate missing values."
                     val metrics = withTimeout(180_000) { runtime.generate(crop ?: image, prompt, false) { raw.append(it) } }
                     val memory = android.os.Debug.MemoryInfo().also { android.os.Debug.getMemoryInfo(it) }
-                    File(outputDirectory, "$modelId-${backend.name}-case$index.txt").writeText(
+                    File(outputDirectory, "$modelId-${backend.name}-$case.txt").writeText(
                         "hash=${validation.sha256}\nruntime=$AI_RUNTIME_VERSION\n$metrics\nPSS=${memory.totalPss} KiB\n$raw")
                     instrumentation.sendStatus(0, Bundle().apply {
-                        putString("stream", "\n$modelId case$index $metrics PSS=${memory.totalPss} KiB\n$raw\n")
+                        putString("stream", "\n$modelId $case $metrics PSS=${memory.totalPss} KiB\n$raw\n")
                     })
-                    if (descriptor.profile == ModelTaskProfile.LABEL_TRANSCRIPTION) {
+                    if (descriptor?.profile == ModelTaskProfile.LABEL_TRANSCRIPTION) {
                         val parsed = com.justcal.app.ocr.NutritionLabelParser.parseUnscoredTranscription(raw.toString())
-                        File(outputDirectory, "$modelId-${backend.name}-case$index-transcription.json").writeText(
+                        File(outputDirectory, "$modelId-${backend.name}-$case-transcription.json").writeText(
                             Json.encodeToString(com.justcal.app.ocr.ParsedNutritionLabel.serializer(), parsed))
                     }
                     assertTrue("Empty image response", raw.isNotBlank())
